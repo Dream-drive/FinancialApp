@@ -91,7 +91,7 @@ export default function WelcomeScreen({
         </Pressable>
 
         <Text style={styles.footer}>
-          EDUCATION • STORYTELLING • ENTERTAINMENT
+          EDUCATION • ENTERTAINMENT • TECHNOLOGY
         </Text>
       </View>
     </SafeAreaView>

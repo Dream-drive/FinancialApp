@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
+import LearningCentreScreen from './LearningCentreScreen';
 
 type DashboardScreenProps = {
   userName?: string;
@@ -480,6 +481,9 @@ export default function DashboardScreen({
   );
 
   const renderOtherTab = () => {
+    if (activeTab === 'Learn') {
+  return <LearningCentreScreen />;
+}
     const tabInfo: Record<
       Exclude<TabName, 'Home'>,
       {
