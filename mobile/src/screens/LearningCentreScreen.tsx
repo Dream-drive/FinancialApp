@@ -1,14 +1,17 @@
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
+  ActivityIndicator,
   ScrollView,
   TextInput,
   TouchableOpacity,
   StyleSheet,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { fetchLearningPaths, type LearningPath, type Lesson } from './services/learningApi';
+import TwoSalariesLearningScreen from './TwoSalariesLearningScreen';
 
 const COLORS = {
   ink: '#10251f',
@@ -22,404 +25,6 @@ const COLORS = {
   gold: '#f1c66d',
 };
 
-type Level = 'Beginner' | 'Intermediate' | 'Advanced';
-
-type Lesson = {
-  id: string;
-  title: string;
-  duration: number;
-  description: string;
-  objectives: string[];
-  content: string[];
-};
-
-type LearningPath = {
-  id: string;
-  title: string;
-  subtitle: string;
-  description: string;
-  category: string;
-  level: Level;
-  duration: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  color: string;
-  outcomes: string[];
-  lessons: Lesson[];
-};
-
-const LEARNING_PATHS: LearningPath[] = [
-  {
-    id: 'money-basics',
-    title: 'Personal Finance Fundamentals',
-    subtitle: 'Understand how money works',
-    description:
-      'Build a strong foundation in personal finance. Understand income, expenses, needs, wants and the everyday decisions that shape your financial life.',
-    category: 'Money Basics',
-    level: 'Beginner',
-    duration: '2 hours',
-    icon: 'wallet-outline',
-    color: '#e9f4e9',
-    outcomes: [
-      'Explain the meaning and functions of money.',
-      'Distinguish between needs and wants.',
-      'Understand income and expenditure.',
-      'Recognise the importance of financial discipline.',
-    ],
-    lessons: [
-      {
-        id: 'money-meaning',
-        title: 'Understanding Money',
-        duration: 12,
-        description: 'Learn what money is and why it matters.',
-        objectives: [
-          'Explain what money means.',
-          'Identify the main functions of money.',
-          'Understand why money management matters.',
-        ],
-        content: [
-          'Money is something people use to pay for goods and services. It allows people to exchange value without having to exchange goods directly.',
-          'Money performs important functions. It is used as a medium of exchange, a measure of value and a store of value.',
-          'However, having money is not the same as knowing how to manage it. Financial knowledge helps people make better decisions about earning, spending, saving and using money.',
-          'For example, two people may earn the same income but achieve different financial results because of the decisions they make with their money.',
-          'Key takeaway: Financial success involves more than earning money. You must also learn how to manage and use it wisely.',
-        ],
-      },
-      {
-        id: 'needs-wants',
-        title: 'Needs and Wants',
-        duration: 10,
-        description: 'Learn to prioritise essential expenses.',
-        objectives: [
-          'Differentiate needs from wants.',
-          'Identify essential expenses.',
-          'Make better spending choices.',
-        ],
-        content: [
-          'A need is something important for everyday living, such as food, shelter, basic clothing and essential healthcare.',
-          'A want is something a person would like to have but can live without. Examples include expensive entertainment, luxury items and unnecessary upgrades.',
-          'Understanding the difference helps you make better spending decisions, especially when your income is limited.',
-          'Before spending, ask yourself: Do I really need this? Can I afford it? Will buying it affect another important responsibility?',
-          'Key takeaway: Prioritise your needs before spending money on wants.',
-        ],
-      },
-      {
-        id: 'income-expenses',
-        title: 'Understanding Income and Expenses',
-        duration: 15,
-        description: 'Understand money coming in and going out.',
-        objectives: [
-          'Define income and expenses.',
-          'Identify different sources of income.',
-          'Recognise common expenses.',
-        ],
-        content: [
-          'Income is money received from work, business, investments or other legitimate sources.',
-          'Expenses are the costs of meeting personal or household needs. Examples include food, transport, rent, utilities and education.',
-          'Knowing how much money comes in and how much goes out is an important step towards financial control.',
-          'A simple record of income and expenses can help you identify unnecessary spending and plan more effectively.',
-          'Key takeaway: You cannot manage your money properly if you do not understand where it comes from and where it goes.',
-        ],
-      },
-    ],
-  },
-  {
-    id: 'budgeting',
-    title: 'Budgeting and Money Planning',
-    subtitle: 'Give every cedi a purpose',
-    description:
-      'Learn how to prepare a realistic budget, control spending, plan for financial responsibilities and make informed decisions with your income.',
-    category: 'Budgeting',
-    level: 'Beginner',
-    duration: '2.5 hours',
-    icon: 'calculator-outline',
-    color: '#e9efff',
-    outcomes: [
-      'Explain the purpose of a personal budget.',
-      'Prepare a simple monthly budget.',
-      'Identify and control unnecessary spending.',
-      'Review a budget and make adjustments.',
-    ],
-    lessons: [
-      {
-        id: 'budget-meaning',
-        title: 'Introduction to Budgeting',
-        duration: 15,
-        description: 'Understand what a budget is and why it matters.',
-        objectives: [
-          'Define a budget.',
-          'Explain the benefits of budgeting.',
-          'Identify the main parts of a budget.',
-        ],
-        content: [
-          'A budget is a financial plan that shows how you expect to receive and spend money over a particular period.',
-          'A budget helps you plan before spending. It allows you to consider important expenses, savings goals and other financial responsibilities.',
-          'A simple personal budget includes expected income, essential expenses, savings, debt repayments and other spending.',
-          'For example, someone who earns GH₵2,000 monthly can prepare a budget that allocates money to food, transport, bills, savings and other responsibilities.',
-          'Key takeaway: A budget gives your money direction. It helps you make decisions before the money is spent.',
-        ],
-      },
-      {
-        id: 'budget-preparation',
-        title: 'Preparing a Monthly Budget',
-        duration: 20,
-        description: 'Create a practical monthly spending plan.',
-        objectives: [
-          'Calculate total monthly income.',
-          'List expected expenses.',
-          'Allocate money to financial priorities.',
-        ],
-        content: [
-          'Start by identifying all the income you expect to receive during the month.',
-          'Next, list your expected expenses. Separate essential expenses from non-essential spending.',
-          'Set aside a realistic amount for savings and include any debt repayments or other financial obligations.',
-          'Compare your planned expenses with your available income. Your budget should not depend on money you do not have.',
-          'Key takeaway: A useful budget must be realistic, complete and based on your actual financial situation.',
-        ],
-      },
-      {
-        id: 'spending-control',
-        title: 'Managing Your Spending',
-        duration: 15,
-        description: 'Develop better spending habits.',
-        objectives: [
-          'Recognise unnecessary spending.',
-          'Monitor spending habits.',
-          'Make responsible spending decisions.',
-        ],
-        content: [
-          'Managing spending means making sure your money is used according to your priorities.',
-          'Small expenses can become significant when they happen frequently. Recording your spending helps you understand these patterns.',
-          'Before making a purchase, compare the cost with your budget and other responsibilities.',
-          'Review your spending regularly and adjust your habits when necessary.',
-          'Key takeaway: Financial discipline is not simply about spending less. It is about spending intentionally.',
-        ],
-      },
-    ],
-  },
-  {
-    id: 'saving',
-    title: 'Saving and Financial Security',
-    subtitle: 'Build a stronger financial future',
-    description:
-      'Develop consistent saving habits, set meaningful financial goals and learn how emergency savings can protect you from unexpected expenses.',
-    category: 'Saving',
-    level: 'Beginner',
-    duration: '2 hours',
-    icon: 'trending-up-outline',
-    color: '#fff3dc',
-    outcomes: [
-      'Explain why saving is important.',
-      'Set realistic savings goals.',
-      'Develop a regular saving habit.',
-      'Understand emergency savings.',
-    ],
-    lessons: [
-      {
-        id: 'saving-importance',
-        title: 'Why Saving Matters',
-        duration: 12,
-        description: 'Understand the importance of saving money.',
-        objectives: [
-          'Explain the meaning of saving.',
-          'Identify reasons for saving.',
-          'Understand the value of consistency.',
-        ],
-        content: [
-          'Saving means setting aside part of your income instead of spending all of it immediately.',
-          'People save for different reasons. These may include education, business opportunities, emergencies, major purchases and future plans.',
-          'Saving does not always require a large amount. A small amount saved consistently can help build a useful financial habit.',
-          'The important thing is to set a realistic target and remain disciplined.',
-          'Key takeaway: Saving is a habit that helps you prepare for future needs and opportunities.',
-        ],
-      },
-      {
-        id: 'saving-goals',
-        title: 'Setting Savings Goals',
-        duration: 15,
-        description: 'Create clear and achievable savings targets.',
-        objectives: [
-          'Identify financial goals.',
-          'Set a target amount and deadline.',
-          'Create a saving plan.',
-        ],
-        content: [
-          'A savings goal gives you a clear reason to save. It identifies what you want to achieve and how much money you need.',
-          'A useful goal should be specific and realistic. For example, you may decide to save GH₵600 over six months.',
-          'You can divide the target into smaller amounts. In this example, saving GH₵100 each month would help you reach the goal.',
-          'Review your progress regularly and adjust your plan when your circumstances change.',
-          'Key takeaway: Clear savings goals make it easier to stay focused and measure progress.',
-        ],
-      },
-      {
-        id: 'emergency-fund',
-        title: 'Building an Emergency Fund',
-        duration: 18,
-        description: 'Prepare for unexpected financial situations.',
-        objectives: [
-          'Explain an emergency fund.',
-          'Identify unexpected expenses.',
-          'Plan how to build an emergency reserve.',
-        ],
-        content: [
-          'An emergency fund is money kept aside for unexpected but necessary expenses.',
-          'Examples may include urgent medical expenses, essential repairs or an unexpected interruption to income.',
-          'Without emergency savings, people may have to borrow money or use funds meant for other important responsibilities.',
-          'Start with an amount you can manage and build the reserve gradually. Keep emergency money accessible and separate from ordinary spending where practical.',
-          'Key takeaway: An emergency fund can provide financial support when unexpected needs arise.',
-        ],
-      },
-    ],
-  },
-  {
-    id: 'borrowing',
-    title: 'Borrowing and Debt Management',
-    subtitle: 'Borrow with knowledge and discipline',
-    description:
-      'Understand loans, interest, repayment responsibilities and the importance of assessing borrowing decisions before taking on debt.',
-    category: 'Borrowing',
-    level: 'Intermediate',
-    duration: '3 hours',
-    icon: 'hand-left-outline',
-    color: '#f5eafa',
-    outcomes: [
-      'Explain the meaning of borrowing.',
-      'Understand interest and loan costs.',
-      'Assess repayment responsibilities.',
-      'Recognise responsible borrowing practices.',
-    ],
-    lessons: [
-      {
-        id: 'borrowing-basics',
-        title: 'Understanding Borrowing',
-        duration: 15,
-        description: 'Learn what borrowing means and when it is used.',
-        objectives: [
-          'Define borrowing.',
-          'Identify common reasons for borrowing.',
-          'Understand the responsibility of repayment.',
-        ],
-        content: [
-          'Borrowing means receiving money or resources from another person or institution with an agreement to repay them.',
-          'People may borrow to meet urgent needs, pay for education or finance a business activity.',
-          'Borrowing creates a responsibility. The borrower must understand the amount received, the repayment terms and any additional charges.',
-          'Access to a loan does not automatically mean that taking the loan is a good decision.',
-          'Key takeaway: Before borrowing, understand the purpose of the loan and how you will repay it.',
-        ],
-      },
-      {
-        id: 'interest-loans',
-        title: 'Understanding Interest and Loan Costs',
-        duration: 20,
-        description: 'Understand the cost of borrowing.',
-        objectives: [
-          'Explain interest.',
-          'Identify additional borrowing costs.',
-          'Understand the total repayment amount.',
-        ],
-        content: [
-          'Interest is the cost paid for using borrowed money. It is commonly expressed as a percentage of the amount borrowed.',
-          'Some loans may also include fees and other charges. These can increase the total amount a borrower must repay.',
-          'Before accepting a loan, review the interest rate, repayment period, instalment amount and all applicable charges.',
-          'Compare the total repayment amount with what you can realistically afford.',
-          'Key takeaway: Do not look only at the amount offered to you. Understand the full cost of the loan.',
-        ],
-      },
-      {
-        id: 'repayment-planning',
-        title: 'Planning Loan Repayments',
-        duration: 18,
-        description: 'Prepare for loan repayments responsibly.',
-        objectives: [
-          'Understand repayment schedules.',
-          'Assess available income.',
-          'Plan for repayment obligations.',
-        ],
-        content: [
-          'A repayment plan shows when and how a borrower must repay a loan.',
-          'Before borrowing, compare the expected repayments with your income and existing expenses.',
-          'Consider whether you can continue making repayments if your income changes or an unexpected expense occurs.',
-          'Never assume that future income will automatically solve a repayment problem.',
-          'Key takeaway: Responsible borrowing begins with a realistic repayment plan.',
-        ],
-      },
-    ],
-  },
-  {
-    id: 'entrepreneurship',
-    title: 'Entrepreneurship and Business Finance',
-    subtitle: 'Turn ideas into responsible businesses',
-    description:
-      'Explore business opportunities, customers, pricing, costs, profit, working capital and the financial decisions involved in running a small business.',
-    category: 'Business',
-    level: 'Intermediate',
-    duration: '4 hours',
-    icon: 'rocket-outline',
-    color: '#e8f3f3',
-    outcomes: [
-      'Identify and assess business ideas.',
-      'Understand customers and markets.',
-      'Calculate basic costs and revenue.',
-      'Understand profit and working capital.',
-    ],
-    lessons: [
-      {
-        id: 'business-ideas',
-        title: 'Understanding Business Opportunities',
-        duration: 18,
-        description: 'Learn how business ideas address customer needs.',
-        objectives: [
-          'Explain a business opportunity.',
-          'Identify customer problems.',
-          'Assess the usefulness of a business idea.',
-        ],
-        content: [
-          'A business opportunity exists when a product or service can meet a need or solve a problem for customers.',
-          'A good business idea should be based on understanding the people who may buy the product or service.',
-          'Before starting, consider customer demand, competition, available resources and the costs involved.',
-          'Do not invest money simply because an idea sounds attractive. Gather information and test your assumptions.',
-          'Key takeaway: A business should solve a real customer problem and have a realistic way to generate income.',
-        ],
-      },
-      {
-        id: 'business-costs',
-        title: 'Understanding Business Costs',
-        duration: 20,
-        description: 'Identify the costs involved in running a business.',
-        objectives: [
-          'Identify common business costs.',
-          'Distinguish fixed and variable costs.',
-          'Understand why cost records matter.',
-        ],
-        content: [
-          'Business costs are the expenses incurred when starting and operating a business.',
-          'Fixed costs generally remain stable over a period, such as regular rent. Variable costs change with business activity, such as some materials and stock costs.',
-          'Keeping records of costs helps business owners understand how much it takes to provide their products or services.',
-          'Without proper cost records, a business may set prices incorrectly or misunderstand its financial performance.',
-          'Key takeaway: Know your costs before deciding how much to charge customers.',
-        ],
-      },
-      {
-        id: 'profit-cashflow',
-        title: 'Profit and Cash Flow',
-        duration: 22,
-        description: 'Understand the difference between profit and cash flow.',
-        objectives: [
-          'Explain revenue and profit.',
-          'Understand cash flow.',
-          'Recognise the importance of working capital.',
-        ],
-        content: [
-          'Revenue is the money a business earns from selling goods or services.',
-          'Profit is what remains after the relevant business costs have been deducted from revenue.',
-          'Cash flow describes the movement of money into and out of a business. A business may make sales but still experience cash shortages if customers pay late or expenses become due earlier.',
-          'Working capital helps a business meet its everyday operating needs, such as buying stock and paying routine expenses.',
-          'Key takeaway: Business owners need to understand both profitability and the availability of cash.',
-        ],
-      },
-    ],
-  },
-];
-
 const CATEGORIES = [
   'All',
   'Money Basics',
@@ -430,6 +35,31 @@ const CATEGORIES = [
 ];
 
 export default function LearningCentreScreen() {
+  const [learningPaths, setLearningPaths] = useState<LearningPath[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const loadLearningPaths = async () => {
+    setIsLoading(true);
+    setLoadError(null);
+
+    try {
+      const paths = await fetchLearningPaths();
+      setLearningPaths(paths);
+    } catch (error) {
+      setLoadError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to load learning programmes. Please try again.',
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadLearningPaths();
+  }, []);
   const [selectedPath, setSelectedPath] =
     useState<LearningPath | null>(null);
 
@@ -440,23 +70,11 @@ export default function LearningCentreScreen() {
   const [category, setCategory] = useState('All');
   const [level, setLevel] = useState('All Levels');
 
-  const allLessons = useMemo(
-    () =>
-      LEARNING_PATHS.flatMap(path =>
-        path.lessons.map(lesson => ({
-          ...lesson,
-          pathTitle: path.title,
-          pathId: path.id,
-          level: path.level,
-        })),
-      ),
-    [],
-  );
 
   const filteredPaths = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return LEARNING_PATHS.filter(path => {
+    return learningPaths.filter(path => {
       const matchesCategory =
         category === 'All' || path.category === category;
 
@@ -472,9 +90,9 @@ export default function LearningCentreScreen() {
 
       return matchesCategory && matchesLevel && matchesSearch;
     });
-  }, [search, category, level]);
+  }, [learningPaths, search, category, level]);
 
-  const totalLessons = LEARNING_PATHS.reduce(
+  const totalLessons = learningPaths.reduce(
     (total, path) => total + path.lessons.length,
     0,
   );
@@ -522,6 +140,14 @@ export default function LearningCentreScreen() {
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.content}
     >
+      {isLoading && learningPaths.length > 0 && (
+        <Text style={styles.refreshMessage}>Refreshing learning programmes...</Text>
+      )}
+      {loadError && learningPaths.length > 0 && (
+        <TouchableOpacity onPress={loadLearningPaths} style={styles.refreshError}>
+          <Text style={styles.refreshErrorText}>Could not refresh. Tap to try again.</Text>
+        </TouchableOpacity>
+      )}
       <Header
         title="Learning Centre"
         subtitle="Build practical financial knowledge, one lesson at a time."
@@ -548,7 +174,7 @@ export default function LearningCentreScreen() {
         <View style={styles.overviewCard}>
           <Ionicons name="albums-outline" size={21} color={COLORS.green} />
           <Text style={styles.overviewNumber}>
-            {LEARNING_PATHS.length}
+            {learningPaths.length}
           </Text>
           <Text style={styles.overviewLabel}>Learning paths</Text>
         </View>
@@ -979,18 +605,97 @@ export default function LearningCentreScreen() {
     );
   };
 
-  return (
-    <View style={styles.container}>
-      {selectedLesson
-        ? renderLesson()
-        : selectedPath
-        ? renderPathDetails()
-        : renderCatalogue()}
-    </View>
-  );
+  if (isLoading && learningPaths.length === 0) {
+    return (
+      <View style={styles.stateContainer}>
+        <ActivityIndicator size="large" color={COLORS.green} />
+        <Text style={styles.stateTitle}>Loading Learning Centre</Text>
+        <Text style={styles.stateMessage}>Getting your learning programmes from the server...</Text>
+      </View>
+    );
+  }
+
+  if (loadError && learningPaths.length === 0) {
+    return (
+      <View style={styles.stateContainer}>
+        <Ionicons name="cloud-offline-outline" size={42} color={COLORS.muted} />
+        <Text style={styles.stateTitle}>Could not load programmes</Text>
+        <Text style={styles.stateMessage}>{loadError}</Text>
+        <TouchableOpacity style={styles.retryButton} onPress={loadLearningPaths}>
+          <Text style={styles.retryButtonText}>Try again</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+return (
+  <View style={styles.container}>
+    {selectedLesson
+      ? selectedLesson.title.trim().toLowerCase() === 'understanding money'
+        ? (
+            <TwoSalariesLearningScreen
+              lesson={selectedLesson}
+              onBack={() => setSelectedLesson(null)}
+            />
+          )
+        : renderLesson()
+      : selectedPath
+      ? renderPathDetails()
+      : renderCatalogue()}
+  </View>
+);
 }
 
 const styles = StyleSheet.create({
+  stateContainer: {
+    flex: 1,
+    backgroundColor: COLORS.cream,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 30,
+  },
+  stateTitle: {
+    color: COLORS.ink,
+    fontSize: 18,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginTop: 18,
+  },
+  stateMessage: {
+    color: COLORS.muted,
+    fontSize: 13,
+    lineHeight: 21,
+    textAlign: 'center',
+    marginTop: 9,
+  },
+  retryButton: {
+    backgroundColor: COLORS.darkGreen,
+    borderRadius: 12,
+    paddingHorizontal: 25,
+    paddingVertical: 13,
+    marginTop: 22,
+  },
+  retryButtonText: {
+    color: COLORS.white,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  refreshMessage: {
+    color: COLORS.muted,
+    fontSize: 11,
+    marginBottom: 10,
+  },
+  refreshError: {
+    backgroundColor: '#fff3dc',
+    borderRadius: 10,
+    padding: 11,
+    marginBottom: 12,
+  },
+  refreshErrorText: {
+    color: COLORS.ink,
+    fontSize: 11,
+    fontWeight: '700',
+  },
   container: {
     flex: 1,
     backgroundColor: COLORS.cream,
