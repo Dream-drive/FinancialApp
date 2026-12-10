@@ -8,6 +8,57 @@ $database = $config["database"];
 $username = $config["username"];
 $password = $config["password"];
 
+function splitSqlStatements(string $sql): array
+{
+    $statements = [];
+    $statement = "";
+    $quote = null;
+    $escaped = false;
+    $length = strlen($sql);
+
+    for ($index = 0; $index < $length; $index++) {
+        $character = $sql[$index];
+
+        if ($quote !== null) {
+            $statement .= $character;
+
+            if ($escaped) {
+                $escaped = false;
+            } elseif ($character === "\\") {
+                $escaped = true;
+            } elseif ($character === $quote) {
+                if ($index + 1 < $length && $sql[$index + 1] === $quote) {
+                    $statement .= $sql[++$index];
+                } else {
+                    $quote = null;
+                }
+            }
+
+            continue;
+        }
+
+        if ($character === "'" || $character === '"' || $character === "`") {
+            $quote = $character;
+            $statement .= $character;
+        } elseif ($character === ";") {
+            $statement = trim($statement);
+            if ($statement !== "") {
+                $statements[] = $statement;
+            }
+            $statement = "";
+        } else {
+            $statement .= $character;
+        }
+    }
+
+    $statement = trim($statement);
+    if ($statement !== "") {
+        $statements[] = $statement;
+    }
+
+    return $statements;
+}
+
 try {
     $server = new PDO(
         "mysql:host={$host};charset=utf8mb4",
@@ -55,7 +106,7 @@ try {
         $server->beginTransaction();
 
         try {
-            foreach (array_filter(array_map("trim", explode(";", $sql))) as $query) {
+            foreach (splitSqlStatements($sql) as $query) {
                 $server->exec($query);
             }
 
@@ -63,11 +114,15 @@ try {
                 "INSERT INTO schema_migrations (migration) VALUES (?)"
             );
             $record->execute([$name]);
-            $server->commit();
+            if ($server->inTransaction()) {
+                $server->commit();
+            }
 
             echo "Applied {$name}" . PHP_EOL;
         } catch (Throwable $exception) {
-            $server->rollBack();
+            if ($server->inTransaction()) {
+                $server->rollBack();
+            }
             throw $exception;
         }
     }
