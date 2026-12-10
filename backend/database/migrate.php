@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-$host = getenv("DB_HOST") ?: "localhost";
-$database = getenv("DB_NAME") ?: "financial_edutainment";
-$username = getenv("DB_USER") ?: "root";
-$password = getenv("DB_PASSWORD") ?: "";
+$config = require dirname(__DIR__) . "/config/database.php";
+$host = $config["host"];
+$database = $config["database"];
+$username = $config["username"];
+$password = $config["password"];
 
 try {
     $server = new PDO(

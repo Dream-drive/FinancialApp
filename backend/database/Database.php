@@ -15,7 +15,7 @@ final class Database
             return self::$connection;
         }
 
-        $config = require dirname(__DIR__, 3) . "/config/database.php";
+        $config = require dirname(__DIR__) . "/config/database.php";
         $host = $config["host"];
         $database = $config["database"];
         $username = $config["username"];
