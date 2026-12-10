@@ -6,5 +6,10 @@ $vendorDir = dirname(__DIR__);
 $baseDir = dirname($vendorDir);
 
 return array(
-    'App\\' => array($baseDir . '/app'),
+    'App\\Controllers\\' => array($baseDir . '/controllers'),
+    'App\\Database\\' => array($baseDir . '/database'),
+    'App\\Http\\' => array($baseDir . '/http'),
+    'App\\Middleware\\' => array($baseDir . '/middleware'),
+    'App\\Models\\' => array($baseDir . '/models'),
+    'App\\Services\\' => array($baseDir . '/services'),
 );
