@@ -4,19 +4,16 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
 } from 'react-native';
 
-import { Ionicons } from '@expo/vector-icons';
-import { API_ENDPOINTS } from '../../../config/api';
 import { saveAuthSession } from '../store/authStore';
 import type { LoggedInUser } from '../types/auth';
+import { login } from '../services/authApi';
 import { FormField } from '../components/FormField';
 import { Button } from '../../../components/ui/Button';
 import { Toast } from '../../../components/feedback/Toast';
@@ -26,8 +23,6 @@ type LoginScreenProps = {
   onBack: () => void;
   onLoggedIn: (user: LoggedInUser) => void;
 };
-
-const API_URL = API_ENDPOINTS.login;
 
 export default function LoginScreen({
   onBack,
@@ -51,46 +46,17 @@ export default function LoginScreen({
     setLoading(true);
 
     try {
-      const response = await fetch(API_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          email: email.trim().toLowerCase(),
-          password: password,
-        }),
-      });
-
-      const result = await response.json();
-
-      if (response.ok && result.success && result.data?.user && result.data?.token) {
-        const loggedInUser: LoggedInUser = {
-          id: result.data.user.id,
-          full_name: result.data.user.full_name,
-          email: result.data.user.email,
-        };
-
-        await saveAuthSession({
-          token: result.data.token,
-          user: result.data.user,
-        });
-
-        onLoggedIn(loggedInUser);
-      } else {
-        setErrorMessage(
-          result.message || 'Incorrect email or password. Please try again.'
-        );
-      }
-
+      const session = await login(email.trim().toLowerCase(), password);
+      await saveAuthSession(session);
+      onLoggedIn(session.user);
     } catch (error) {
       console.log('Login error:', error);
 
-      setErrorMessage(
-        'Unable to connect to the server. Please check your internet connection and try again.'
-      );
-
+      setErrorMessage(error instanceof TypeError
+        ? 'Unable to connect to the server. Please check your internet connection and try again.'
+        : error instanceof Error
+          ? error.message
+          : 'Incorrect email or password. Please try again.');
     } finally {
       setLoading(false);
     }

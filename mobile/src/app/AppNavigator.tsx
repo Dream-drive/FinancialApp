@@ -7,7 +7,7 @@ import RegisterScreen from '../features/auth/screens/RegisterScreen';
 import LoginScreen from '../features/auth/screens/LoginScreen';
 import DashboardScreen from '../features/dashboard/screens/DashboardScreen';
 import { clearAuthSession, getAuthSession } from '../features/auth/store/authStore';
-import { API_ENDPOINTS } from '../config/api';
+import { logout } from '../features/auth/services/authApi';
 import type { AppScreen, RegisteredUser } from '../types/navigation';
 
 export default function RootNavigator() {
@@ -72,13 +72,9 @@ export default function RootNavigator() {
           const session = await getAuthSession();
 
           if (session) {
-            fetch(API_ENDPOINTS.logout, {
-              method: 'POST',
-              headers: {
-                Authorization: `Bearer ${session.token}`,
-                Accept: 'application/json',
-              },
-            }).catch(() => undefined);
+            void logout(session.token).catch((error: unknown) => {
+              console.warn('Unable to revoke authentication session:', error);
+            });
           }
 
           await clearAuthSession();

@@ -7,6 +7,7 @@ use App\Controllers\AuthController;
 use App\Controllers\LearningController;
 use App\Controllers\ProgressController;
 use App\Controllers\ProfileController;
+use App\Controllers\StoryController;
 
 $router = new Router();
 
@@ -47,6 +48,14 @@ $router->get("/api/users/me", function (): never {
 
 $router->patch("/api/users/me", function (): never {
     (new ProfileController())->update(new Request());
+});
+
+$router->get("/api/stories", function (): never {
+    (new StoryController())->index(new Request());
+});
+
+$router->post("/api/stories/progress", function (): never {
+    (new StoryController())->saveProgress(new Request());
 });
 
 return $router;

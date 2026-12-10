@@ -4,18 +4,16 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
   Alert,
 } from 'react-native';
-import { API_ENDPOINTS } from '../../../config/api';
 import { saveAuthSession } from '../store/authStore';
 import type { RegisteredUser } from '../types/auth';
+import { register } from '../services/authApi';
 import { FormField } from '../components/FormField';
 import { Button } from '../../../components/ui/Button';
 import { AuthBrand } from '../components/AuthBrand';
@@ -24,9 +22,6 @@ type RegisterScreenProps = {
   onBack: () => void;
   onRegistered: (user: RegisteredUser) => void;
 };
-
-// Correct API address
-const API_URL = API_ENDPOINTS.register;
 
 export default function RegisterScreen({
   onBack,
@@ -84,54 +79,27 @@ export default function RegisterScreen({
     setLoading(true);
 
     try {
-      const response = await fetch(API_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          full_name: fullName.trim(),
-          email: email.trim().toLowerCase(),
-          password: password,
-        }),
+      const session = await register(
+        fullName.trim(),
+        email.trim().toLowerCase(),
+        password
+      );
+      await saveAuthSession(session);
+      onRegistered({
+        full_name: session.user.full_name || fullName.trim(),
+        email: session.user.email || email.trim().toLowerCase(),
       });
-
-      const result = await response.json();
-
-      // Check whether registration was successful
-      if (response.ok && result.success && result.data?.user && result.data?.token) {
-        const registeredUser: RegisteredUser = {
-          full_name:
-            result.data.user.full_name || fullName.trim(),
-          email:
-            result.data.user.email || email.trim().toLowerCase(),
-        };
-
-        await saveAuthSession({
-          token: result.data.token,
-          user: result.data.user,
-        });
-
-        // Send the user's details to App.tsx.
-        // App.tsx will open the dashboard.
-        onRegistered(registeredUser);
-
-      } else {
-        Alert.alert(
-          'Registration Failed',
-          result.message || 'Unable to create your account.'
-        );
-      }
-
     } catch (error) {
       console.log('Registration error:', error);
 
       Alert.alert(
-        'Connection Error',
-        'Unable to connect to the server. Please check your network connection and try again.'
+        error instanceof TypeError ? 'Connection Error' : 'Registration Failed',
+        error instanceof TypeError
+          ? 'Unable to connect to the server. Please check your network connection and try again.'
+          : error instanceof Error
+            ? error.message
+            : 'Unable to create your account.'
       );
-
     } finally {
       setLoading(false);
     }

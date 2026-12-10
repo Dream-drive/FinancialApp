@@ -18,6 +18,7 @@ import {
 import type { LearningProgress } from '../../progress/types/progress';
 import { ProgressCard } from '../components/ProgressCard';
 import ProfileScreen from '../../profile/screens/ProfileScreen';
+import StoriesScreen from '../../stories/screens/StoriesScreen';
 
 type DashboardScreenProps = {
   userName?: string;
@@ -474,6 +475,9 @@ export default function DashboardScreen({
           onLogout={() => onLogout?.()}
         />
       );
+    }
+    if (activeTab === 'Stories') {
+      return <StoriesScreen onBack={() => setActiveTab('Home')} />;
     }
     const tabInfo: Record<
       Exclude<TabName, 'Home'>,

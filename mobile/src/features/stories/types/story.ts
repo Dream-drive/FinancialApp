@@ -3,5 +3,7 @@ export type Story = {
   title: string;
   description: string;
   category: string;
+  durationSeconds: number;
   audioUrl: string | null;
+  content: string[];
 };

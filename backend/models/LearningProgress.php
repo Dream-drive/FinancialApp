@@ -68,9 +68,13 @@ final class LearningProgress
         $completedStatement->execute([$userId]);
         $completed = (int) $completedStatement->fetchColumn();
 
-        $storyCount = (int) $database
-            ->query("SELECT COUNT(*) FROM stories")
-            ->fetchColumn();
+        $storyStatement = $database->prepare(
+            "SELECT COUNT(*)
+             FROM story_progress
+             WHERE user_id = ? AND completed_at IS NOT NULL"
+        );
+        $storyStatement->execute([$userId]);
+        $storyCount = (int) $storyStatement->fetchColumn();
 
         $quizStatement = $database->prepare(
             "SELECT COUNT(DISTINCT quiz_id)
@@ -87,7 +91,7 @@ final class LearningProgress
         return [
             "percentage" => $percentage,
             "lessons_completed" => $completed,
-            "stories_listened" => 0,
+            "stories_listened" => $storyCount,
             "quizzes_completed" => $quizzes,
             "total_lessons" => $lessonCount,
         ];

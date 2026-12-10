@@ -6,6 +6,7 @@ export {
   getAuthSession,
   saveAuthSession,
 } from './store/authStore';
+export { login, logout, register } from './services/authApi';
 export type {
   AuthSession,
   LoggedInUser,
