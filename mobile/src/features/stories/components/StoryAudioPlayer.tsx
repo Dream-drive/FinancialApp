@@ -36,6 +36,7 @@ export function StoryAudioPlayer({
   const status = useAudioPlayerStatus(player);
   const reportedCompletion = useRef(false);
   const [completionError, setCompletionError] = useState<string | null>(null);
+  const [playbackRate, setPlaybackRate] = useState(1);
 
   const duration = status.duration || 0;
   const currentTime = status.currentTime || 0;
@@ -81,6 +82,7 @@ export function StoryAudioPlayer({
           accessibilityLabel="Rewind 15 seconds"
           onPress={() => player.seekTo(Math.max(0, currentTime - 15))}
           style={styles.skipButton}
+          disabled={!status.isLoaded}
         >
           <Ionicons name="play-back" size={19} color="#d0e1d5" />
           <Text style={styles.skipText}>15</Text>
@@ -90,6 +92,7 @@ export function StoryAudioPlayer({
           accessibilityLabel={status.playing ? 'Pause story' : 'Play story'}
           onPress={() => (status.playing ? player.pause() : player.play())}
           style={styles.playButton}
+          disabled={!status.isLoaded}
         >
           <Ionicons
             name={status.playing ? 'pause' : 'play'}
@@ -100,8 +103,15 @@ export function StoryAudioPlayer({
 
         <TouchableOpacity
           accessibilityLabel="Forward 15 seconds"
-          onPress={() => player.seekTo(Math.min(duration || currentTime + 15, currentTime + 15))}
+          onPress={() =>
+            player.seekTo(
+              duration > 0
+                ? Math.min(duration, currentTime + 15)
+                : currentTime + 15
+            )
+          }
           style={styles.skipButton}
+          disabled={!status.isLoaded}
         >
           <Ionicons name="play-forward" size={19} color="#d0e1d5" />
           <Text style={styles.skipText}>15</Text>
@@ -115,19 +125,32 @@ export function StoryAudioPlayer({
             key={speed}
             onPress={() => {
               player.playbackRate = speed;
+              setPlaybackRate(speed);
             }}
-            style={styles.speedChip}
+            style={[
+              styles.speedChip,
+              playbackRate === speed && styles.speedChipSelected,
+            ]}
+            disabled={!status.isLoaded}
           >
             <Text style={styles.speedText}>{speed}×</Text>
           </TouchableOpacity>
         ))}
       </View>
 
-      {!status.isLoaded && (
+      {!status.isLoaded && !status.error && (
         <View style={styles.loading}>
           <ActivityIndicator size="small" color="#c8ef83" />
           <Text style={styles.loadingText}>Preparing audio...</Text>
         </View>
+      )}
+
+      {status.error && (
+        <Toast
+          title="Audio unavailable"
+          message="The recording could not be loaded. Check the audio URL and your connection, then try again later."
+          tone="error"
+        />
       )}
 
       {completionError && (
@@ -238,6 +261,11 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 10,
     backgroundColor: '#176b4b',
+  },
+  speedChipSelected: {
+    backgroundColor: '#3b8666',
+    borderWidth: 1,
+    borderColor: '#c8ef83',
   },
   speedText: {
     color: '#ffffff',
