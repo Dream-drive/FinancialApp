@@ -26,9 +26,6 @@ const COLORS = {
   danger: '#a83b32',
 };
 
-// Add the hosted MP3 URL here when it is ready.
-// Keep null for now; the screen will show the player placeholder.
-
 type Props = {
   lesson: Lesson;
   onBack: () => void;
@@ -148,7 +145,11 @@ export default function TwoSalariesLearningScreen({ lesson, onBack }: Props) {
   const duration = audioStatus.duration || 0;
   const currentTime = audioStatus.currentTime || 0;
   const audioReady = Boolean(TWO_SALARIES_AUDIO_URL);
-  const storyCanContinue = !audioReady || audioStatus.didJustFinish || completedStages.includes(1);
+  const storyCanContinue =
+    !audioReady ||
+    audioStatus.didJustFinish ||
+    Boolean(audioStatus.error) ||
+    completedStages.includes(1);
 
   const renderStageHeader = () => (
     <View style={styles.stageHeader}>
@@ -296,17 +297,32 @@ export default function TwoSalariesLearningScreen({ lesson, onBack }: Props) {
               <Text style={styles.audioTime}>{formatTime(duration)}</Text>
             </View>
             <View style={styles.audioControls}>
-              <TouchableOpacity onPress={() => player.seekTo(Math.max(0, currentTime - 15))} style={styles.skipButton}>
+              <TouchableOpacity
+                onPress={() => player.seekTo(Math.max(0, currentTime - 15))}
+                style={[styles.skipButton, !audioStatus.isLoaded && styles.disabledAudioControl]}
+                disabled={!audioStatus.isLoaded}
+              >
                 <Ionicons name="play-back" size={21} color={COLORS.white} />
                 <Text style={styles.skipText}>15</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => (audioStatus.playing ? player.pause() : player.play())}
-                style={styles.playButton}
+                style={[styles.playButton, !audioStatus.isLoaded && styles.disabledAudioControl]}
+                disabled={!audioStatus.isLoaded}
               >
                 <Ionicons name={audioStatus.playing ? 'pause' : 'play'} size={27} color={COLORS.darkGreen} />
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => player.seekTo(Math.min(duration || currentTime + 15, currentTime + 15))} style={styles.skipButton}>
+              <TouchableOpacity
+                onPress={() =>
+                  player.seekTo(
+                    duration > 0
+                      ? Math.min(duration, currentTime + 15)
+                      : currentTime + 15
+                  )
+                }
+                style={[styles.skipButton, !audioStatus.isLoaded && styles.disabledAudioControl]}
+                disabled={!audioStatus.isLoaded}
+              >
                 <Ionicons name="play-forward" size={21} color={COLORS.white} />
                 <Text style={styles.skipText}>15</Text>
               </TouchableOpacity>
@@ -314,7 +330,16 @@ export default function TwoSalariesLearningScreen({ lesson, onBack }: Props) {
             <View style={styles.speedRow}>
               <Text style={styles.audioHint}>Playback speed</Text>
               {[1, 1.25, 1.5, 2].map(speed => (
-                <TouchableOpacity key={speed} onPress={() => { player.playbackRate = speed; }} style={styles.speedChip}>
+                <TouchableOpacity
+                  key={speed}
+                  onPress={() => { player.playbackRate = speed; }}
+                  style={[
+                    styles.speedChip,
+                    audioStatus.playbackRate === speed && styles.speedChipSelected,
+                    !audioStatus.isLoaded && styles.disabledAudioControl,
+                  ]}
+                  disabled={!audioStatus.isLoaded}
+                >
                   <Text style={styles.speedText}>{speed}×</Text>
                 </TouchableOpacity>
               ))}
@@ -322,13 +347,18 @@ export default function TwoSalariesLearningScreen({ lesson, onBack }: Props) {
             {audioStatus.didJustFinish && (
               <Text style={styles.audioFinished}>Story finished. You can continue to the lesson.</Text>
             )}
+            {audioStatus.error && (
+              <Text style={styles.audioUnavailableText}>
+                The recording could not be loaded. Check your connection or continue without audio.
+              </Text>
+            )}
           </>
         ) : (
           <View style={styles.audioUnavailable}>
             <Ionicons name="cloud-download-outline" size={22} color={COLORS.green} />
             <Text style={styles.audioUnavailableTitle}>Your story audio will appear here</Text>
             <Text style={styles.audioUnavailableText}>
-              The player is ready. Add the MP3 URL to TWO_SALARIES_AUDIO_URL at the top of this file when the audio is hosted.
+              Add the hosted recording URL as EXPO_PUBLIC_TWO_SALARIES_AUDIO_URL in the mobile .env file.
             </Text>
           </View>
         )}
@@ -641,7 +671,9 @@ export default function TwoSalariesLearningScreen({ lesson, onBack }: Props) {
             disabled={stage === 1 && !storyCanContinue}
           >
             <Text style={styles.primaryButtonText}>
-              {stage === 1 && !audioReady ? 'Continue to the lesson' : 'Complete stage & continue'}
+              {stage === 1 && (!audioReady || audioStatus.error)
+                ? 'Continue to the lesson'
+                : 'Complete stage & continue'}
             </Text>
             <Ionicons name="arrow-forward" size={18} color={COLORS.darkGreen} />
           </TouchableOpacity>
@@ -706,11 +738,13 @@ const styles = StyleSheet.create({
   audioTime: { color: '#d0e1d5', fontSize: 9 },
   audioControls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 27, marginTop: 17 },
   skipButton: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
+  disabledAudioControl: { opacity: 0.5 },
   skipText: { color: '#d0e1d5', fontSize: 8, marginTop: -4 },
   playButton: { width: 60, height: 60, borderRadius: 30, backgroundColor: COLORS.lime, alignItems: 'center', justifyContent: 'center' },
   speedRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 18 },
   audioHint: { color: '#d0e1d5', fontSize: 9, marginRight: 4 },
   speedChip: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', paddingHorizontal: 9, paddingVertical: 6, borderRadius: 9 },
+  speedChipSelected: { backgroundColor: '#3b8666', borderColor: COLORS.lime },
   speedText: { color: COLORS.white, fontSize: 9, fontWeight: '700' },
   audioUnavailable: { width: '100%', backgroundColor: '#f0f6e8', borderRadius: 14, padding: 15, alignItems: 'center', marginTop: 20 },
   audioUnavailableTitle: { color: COLORS.darkGreen, fontSize: 12, fontWeight: '900', marginTop: 8 },
