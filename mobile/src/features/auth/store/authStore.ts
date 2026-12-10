@@ -1,15 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
-
-export type SessionUser = {
-  id: number;
-  full_name: string;
-  email: string;
-};
-
-export type AuthSession = {
-  token: string;
-  user: SessionUser;
-};
+import type { AuthSession } from '../types/auth';
 
 const SESSION_KEY = 'financial-edutainment-auth';
 

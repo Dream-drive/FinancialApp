@@ -15,13 +15,12 @@ import {
 
 import { Ionicons } from '@expo/vector-icons';
 import { API_ENDPOINTS } from '../../../config/api';
-import { saveAuthSession } from '../services/authSession';
-
-type LoggedInUser = {
-  id: number;
-  full_name: string;
-  email: string;
-};
+import { saveAuthSession } from '../store/authStore';
+import type { LoggedInUser } from '../types/auth';
+import { FormField } from '../components/FormField';
+import { Button } from '../../../components/ui/Button';
+import { Toast } from '../../../components/feedback/Toast';
+import { AuthBrand } from '../components/AuthBrand';
 
 type LoginScreenProps = {
   onBack: () => void;
@@ -114,10 +113,7 @@ export default function LoginScreen({
           <Text style={styles.backText}>← Back</Text>
         </TouchableOpacity>
 
-        <View style={styles.logo}>
-          <Text style={styles.logoText}>F</Text>
-        </View>
-
+        <AuthBrand compact />
         <Text style={styles.heading}>Welcome Back</Text>
 
         <Text style={styles.subtitle}>
@@ -125,12 +121,9 @@ export default function LoginScreen({
         </Text>
 
         <View style={styles.form}>
-          <Text style={styles.label}>Email Address</Text>
-
-          <TextInput
-            style={styles.input}
+          <FormField
+            label="Email Address"
             placeholder="Enter your email address"
-            placeholderTextColor="#64756e"
             value={email}
             onChangeText={(value) => {
               setEmail(value);
@@ -140,13 +133,9 @@ export default function LoginScreen({
             autoCapitalize="none"
             autoCorrect={false}
           />
-
-          <Text style={styles.label}>Password</Text>
-
-          <TextInput
-            style={styles.input}
+          <FormField
+            label="Password"
             placeholder="Enter your password"
-            placeholderTextColor="#64756e"
             value={password}
             onChangeText={(value) => {
               setPassword(value);
@@ -157,54 +146,17 @@ export default function LoginScreen({
 
           {/* Custom Error Message */}
           {errorMessage !== '' && (
-            <View style={styles.errorBox}>
-              <View style={styles.errorIcon}>
-                <Ionicons
-                  name="alert-circle"
-                  size={25}
-                  color="#d65b48"
-                />
-              </View>
-
-              <View style={styles.errorContent}>
-                <Text style={styles.errorTitle}>
-                  Login unsuccessful
-                </Text>
-
-                <Text style={styles.errorText}>
-                  {errorMessage}
-                </Text>
-              </View>
-
-              <TouchableOpacity
-                onPress={() => setErrorMessage('')}
-                style={styles.closeButton}
-              >
-                <Ionicons
-                  name="close"
-                  size={20}
-                  color="#64756e"
-                />
-              </TouchableOpacity>
-            </View>
+            <Toast
+              title="Login unsuccessful"
+              message={errorMessage}
+              onDismiss={() => setErrorMessage('')}
+            />
           )}
-
-          <TouchableOpacity
-            style={[
-              styles.loginButton,
-              loading && styles.disabledButton,
-            ]}
+          <Button
+            title="Log In"
             onPress={handleLogin}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#ffffff" />
-            ) : (
-              <Text style={styles.loginButtonText}>
-                Log In
-              </Text>
-            )}
-          </TouchableOpacity>
+            loading={loading}
+          />
         </View>
 
         <Text style={styles.footer}>

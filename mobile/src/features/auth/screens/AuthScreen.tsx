@@ -8,6 +8,7 @@ import {
   SafeAreaView,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { Button } from '../../../components/ui/Button';
 
 type AuthScreenProps = {
   onSignUp: () => void;
@@ -48,24 +49,17 @@ export default function AuthScreen({
 
         {/* Sign Up */}
         <View style={styles.actionContainer}>
-          <Pressable
-            style={styles.primaryButton}
+          <Button
+            title="Create an Account"
             onPress={onSignUp}
-          >
-            <Text style={styles.primaryButtonText}>
-              Create an Account
-            </Text>
-          </Pressable>
+          />
 
           {/* Login */}
-          <Pressable
-            style={styles.secondaryButton}
+          <Button
+            title="Log In"
             onPress={onLogin}
-          >
-            <Text style={styles.secondaryButtonText}>
-              Log In
-            </Text>
-          </Pressable>
+            variant="secondary"
+          />
         </View>
 
         {/* Supporting Text */}

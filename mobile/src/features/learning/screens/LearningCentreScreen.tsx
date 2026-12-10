@@ -10,8 +10,11 @@ import {
   StyleSheet,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { fetchLearningPaths, type LearningPath, type Lesson } from '../services/learningApi';
+import { fetchLearningPaths } from '../services/learningApi';
+import type { LearningPath, Lesson } from '../types/learning';
 import TwoSalariesLearningScreen from './TwoSalariesLearningScreen';
+import { LearningSearch } from '../components/LearningSearch';
+import { LoadingState } from '../../../components/feedback/LoadingState';
 
 const COLORS = {
   ink: '#10251f',
@@ -201,21 +204,11 @@ export default function LearningCentreScreen() {
         </View>
       </View>
 
-      <View style={styles.searchBox}>
-        <Ionicons name="search-outline" size={20} color={COLORS.muted} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search learning paths..."
-          placeholderTextColor={COLORS.muted}
-          value={search}
-          onChangeText={setSearch}
-        />
-        {search.length > 0 && (
-          <TouchableOpacity onPress={() => setSearch('')}>
-            <Ionicons name="close-circle" size={19} color={COLORS.muted} />
-          </TouchableOpacity>
-        )}
-      </View>
+      <LearningSearch
+        value={search}
+        onChangeText={setSearch}
+        onClear={() => setSearch('')}
+      />
 
       <ScrollView
         horizontal
@@ -607,11 +600,10 @@ export default function LearningCentreScreen() {
 
   if (isLoading && learningPaths.length === 0) {
     return (
-      <View style={styles.stateContainer}>
-        <ActivityIndicator size="large" color={COLORS.green} />
-        <Text style={styles.stateTitle}>Loading Learning Centre</Text>
-        <Text style={styles.stateMessage}>Getting your learning programmes from the server...</Text>
-      </View>
+      <LoadingState
+        title="Loading Learning Centre"
+        message="Getting your learning programmes from the server..."
+      />
     );
   }
 

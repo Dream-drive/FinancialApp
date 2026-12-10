@@ -11,11 +11,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import LearningCentreScreen from '../../learning/screens/LearningCentreScreen';
-import { getAuthSession } from '../../auth/services/authSession';
+import { getAuthSession } from '../../auth/store/authStore';
 import {
   fetchLearningProgress,
-  type LearningProgress,
 } from '../../progress/services/progressApi';
+import type { LearningProgress } from '../../progress/types/progress';
+import { ProgressCard } from '../components/ProgressCard';
 
 type DashboardScreenProps = {
   userName?: string;
@@ -222,67 +223,7 @@ export default function DashboardScreen({
     </View>
   );
 
-  const renderProgress = () => (
-    <View style={styles.progressCard}>
-      <View style={styles.sectionHeader}>
-        <View>
-          <Text style={styles.cardTitle}>Your learning progress</Text>
-          <Text style={styles.cardSubtitle}>
-            Your journey starts here
-          </Text>
-        </View>
-
-        <View style={styles.progressIcon}>
-          <Ionicons
-            name="stats-chart-outline"
-            size={20}
-            color={COLORS.green}
-          />
-        </View>
-      </View>
-
-      <View style={styles.progressNumbers}>
-        <Text style={styles.progressPercentage}>{progress.percentage}%</Text>
-        <Text style={styles.progressStatus}>
-          {progress.percentage === 0
-            ? 'Just getting started'
-            : progress.percentage === 100
-            ? 'Programme complete'
-            : 'Making progress'}
-        </Text>
-      </View>
-
-      <View style={styles.progressTrack}>
-        <View
-          style={[
-            styles.progressFill,
-            { width: `${progress.percentage}%` },
-          ]}
-        />
-      </View>
-
-      <View style={styles.statsRow}>
-        <View style={styles.statItem}>
-          <Text style={styles.statNumber}>{progress.lessons_completed}</Text>
-          <Text style={styles.statLabel}>Lessons completed</Text>
-        </View>
-
-        <View style={styles.statDivider} />
-
-        <View style={styles.statItem}>
-          <Text style={styles.statNumber}>{progress.stories_listened}</Text>
-          <Text style={styles.statLabel}>Stories listened</Text>
-        </View>
-
-        <View style={styles.statDivider} />
-
-        <View style={styles.statItem}>
-          <Text style={styles.statNumber}>{progress.quizzes_completed}</Text>
-          <Text style={styles.statLabel}>Quizzes completed</Text>
-        </View>
-      </View>
-    </View>
-  );
+  const renderProgress = () => <ProgressCard progress={progress} />;
 
   const renderQuickActions = () => (
     <View style={styles.section}>

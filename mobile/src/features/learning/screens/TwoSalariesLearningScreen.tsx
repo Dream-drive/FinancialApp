@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import type { Lesson } from '../services/learningApi';
+import type { Lesson } from '../types/learning';
 import { TWO_SALARIES_AUDIO_URL } from '../../../config/api';
 
 const COLORS = {

@@ -1,7 +1,7 @@
 
 import React from 'react';
-import RootNavigator from './src/navigation/RootNavigator';
+import AppNavigator from './src/app/AppNavigator';
 
 export default function App() {
-  return <RootNavigator />;
+  return <AppNavigator />;
 }

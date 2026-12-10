@@ -15,10 +15,11 @@ final class Database
             return self::$connection;
         }
 
-        $host = getenv("DB_HOST") ?: "localhost";
-        $database = getenv("DB_NAME") ?: "financial_edutainment";
-        $username = getenv("DB_USER") ?: "root";
-        $password = getenv("DB_PASSWORD") ?: "";
+        $config = require dirname(__DIR__, 3) . "/config/database.php";
+        $host = $config["host"];
+        $database = $config["database"];
+        $username = $config["username"];
+        $password = $config["password"];
 
         try {
             self::$connection = new PDO(

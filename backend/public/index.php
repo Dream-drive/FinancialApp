@@ -6,9 +6,13 @@ use App\Http\Request;
 
 require_once dirname(__DIR__) . "/vendor/autoload.php";
 
-header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Headers: Authorization, Content-Type, Accept");
-header("Access-Control-Allow-Methods: GET, POST, PATCH, DELETE, OPTIONS");
+$appConfig = require dirname(__DIR__) . "/config/app.php";
+$cors = $appConfig["cors"];
+date_default_timezone_set($appConfig["timezone"]);
+
+header("Access-Control-Allow-Origin: " . $cors["allow_origin"]);
+header("Access-Control-Allow-Headers: " . $cors["allow_headers"]);
+header("Access-Control-Allow-Methods: " . $cors["allow_methods"]);
 
 $request = new Request();
 

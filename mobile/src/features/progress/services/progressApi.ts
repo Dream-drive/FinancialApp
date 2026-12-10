@@ -1,13 +1,6 @@
 import { API_ENDPOINTS } from '../../../config/api';
-import type { AuthSession } from '../../auth/services/authSession';
-
-export type LearningProgress = {
-  percentage: number;
-  lessons_completed: number;
-  stories_listened: number;
-  quizzes_completed: number;
-  total_lessons: number;
-};
+import type { AuthSession } from '../../auth/types/auth';
+import type { LearningProgress } from '../types/progress';
 
 type ProgressResponse = {
   success: boolean;

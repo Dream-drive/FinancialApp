@@ -14,12 +14,11 @@ import {
   Alert,
 } from 'react-native';
 import { API_ENDPOINTS } from '../../../config/api';
-import { saveAuthSession } from '../services/authSession';
-
-type RegisteredUser = {
-  full_name: string;
-  email: string;
-};
+import { saveAuthSession } from '../store/authStore';
+import type { RegisteredUser } from '../types/auth';
+import { FormField } from '../components/FormField';
+import { Button } from '../../../components/ui/Button';
+import { AuthBrand } from '../components/AuthBrand';
 
 type RegisterScreenProps = {
   onBack: () => void;
@@ -155,81 +154,49 @@ export default function RegisterScreen({
           <Text style={styles.backText}>← Back</Text>
         </TouchableOpacity>
 
-        <View style={styles.logo}>
-          <Text style={styles.logoText}>F</Text>
-        </View>
-
-        <Text style={styles.heading}>
-          Create Your Account
-        </Text>
+        <AuthBrand compact />
+        <Text style={styles.heading}>Create Your Account</Text>
 
         <Text style={styles.subtitle}>
           Join us and start making better financial decisions.
         </Text>
 
         <View style={styles.form}>
-          <Text style={styles.label}>Full Name</Text>
-
-          <TextInput
-            style={styles.input}
+          <FormField
+            label="Full Name"
             placeholder="Enter your full name"
-            placeholderTextColor="#64756e"
             value={fullName}
             onChangeText={setFullName}
             autoCapitalize="words"
           />
-
-          <Text style={styles.label}>Email Address</Text>
-
-          <TextInput
-            style={styles.input}
+          <FormField
+            label="Email Address"
             placeholder="Enter your email address"
-            placeholderTextColor="#64756e"
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
           />
-
-          <Text style={styles.label}>Password</Text>
-
-          <TextInput
-            style={styles.input}
+          <FormField
+            label="Password"
             placeholder="Create a password"
-            placeholderTextColor="#64756e"
             value={password}
             onChangeText={setPassword}
             secureTextEntry
           />
-
-          <Text style={styles.label}>Confirm Password</Text>
-
-          <TextInput
-            style={styles.input}
+          <FormField
+            label="Confirm Password"
             placeholder="Enter your password again"
-            placeholderTextColor="#64756e"
             value={confirmPassword}
             onChangeText={setConfirmPassword}
             secureTextEntry
           />
-
-          <TouchableOpacity
-            style={[
-              styles.registerButton,
-              loading && styles.disabledButton,
-            ]}
+          <Button
+            title="Create Account"
             onPress={handleRegister}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#ffffff" />
-            ) : (
-              <Text style={styles.registerButtonText}>
-                Create Account
-              </Text>
-            )}
-          </TouchableOpacity>
+            loading={loading}
+          />
         </View>
 
         <TouchableOpacity onPress={onBack}>

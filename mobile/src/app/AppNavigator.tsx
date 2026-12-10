@@ -6,22 +6,9 @@ import AuthScreen from '../features/auth/screens/AuthScreen';
 import RegisterScreen from '../features/auth/screens/RegisterScreen';
 import LoginScreen from '../features/auth/screens/LoginScreen';
 import DashboardScreen from '../features/dashboard/screens/DashboardScreen';
-import { clearAuthSession, getAuthSession } from '../features/auth/services/authSession';
+import { clearAuthSession, getAuthSession } from '../features/auth/store/authStore';
 import { API_ENDPOINTS } from '../config/api';
-
-type AppScreen =
-  | 'splash'
-  | 'welcome'
-  | 'auth'
-  | 'register'
-  | 'login'
-  | 'dashboard';
-
-type RegisteredUser = {
-  id?: number;
-  full_name: string;
-  email: string;
-};
+import type { AppScreen, RegisteredUser } from '../types/navigation';
 
 export default function RootNavigator() {
   const [currentScreen, setCurrentScreen] = useState<AppScreen>('splash');
