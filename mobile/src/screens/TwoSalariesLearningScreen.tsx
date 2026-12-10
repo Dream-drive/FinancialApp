@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import type { Lesson } from './services/learningApi';
+import type { Lesson } from '../services/learningApi';
 
 const COLORS = {
   ink: '#10251f',

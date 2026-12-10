@@ -10,7 +10,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { fetchLearningPaths, type LearningPath, type Lesson } from './services/learningApi';
+import { fetchLearningPaths, type LearningPath, type Lesson } from '../services/learningApi';
 import TwoSalariesLearningScreen from './TwoSalariesLearningScreen';
 
 const COLORS = {

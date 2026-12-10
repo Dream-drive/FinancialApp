@@ -4,7 +4,7 @@
     "description": "Backend API for the Financial Edutainment Platform",
     "type": "project",
     "require": {
-        "php": "^8.4"
+        "php": "^8.2"
     },
     "autoload": {
         "psr-4": {

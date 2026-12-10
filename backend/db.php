@@ -1,14 +1,14 @@
 
 <?php
 
-$host = "localhost";
-$dbname = "financial_edutainment";
-$username = "root";
-$password = "";
+$host = getenv("DB_HOST") ?: "localhost";
+$dbname = getenv("DB_NAME") ?: "financial_edutainment";
+$username = getenv("DB_USER") ?: "root";
+$password = getenv("DB_PASSWORD") ?: "";
 
 try {
     $pdo = new PDO(
-        "mysql:host=$host;dbname=$dbname;charset=utf8mb4",
+        "mysql:host={$host};dbname={$dbname};charset=utf8mb4",
         $username,
         $password
     );
