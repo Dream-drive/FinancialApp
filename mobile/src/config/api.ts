@@ -51,6 +51,14 @@ export const API_ENDPOINTS = {
     process.env.EXPO_PUBLIC_API_STORY_PROGRESS_URL,
     'EXPO_PUBLIC_API_STORY_PROGRESS_URL'
   ),
+  quizzes: requiredEnv(
+    process.env.EXPO_PUBLIC_API_QUIZZES_URL,
+    'EXPO_PUBLIC_API_QUIZZES_URL'
+  ),
+  quizAttempts: requiredEnv(
+    process.env.EXPO_PUBLIC_API_QUIZ_ATTEMPTS_URL,
+    'EXPO_PUBLIC_API_QUIZ_ATTEMPTS_URL'
+  ),
 };
 
 export const TWO_SALARIES_AUDIO_URL =
