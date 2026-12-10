@@ -7,6 +7,8 @@ import AuthScreen from './src/screens/AuthScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import DashboardScreen from './src/screens/DashboardScreen';
+import { clearAuthSession, getAuthSession } from './src/services/authSession';
+import { API_BASE_URL } from './src/config/api';
 
 type AppScreen =
   | 'splash'
@@ -30,7 +32,19 @@ export default function App() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setCurrentScreen('welcome');
+      getAuthSession()
+        .then((session) => {
+          if (session) {
+            setUser(session.user);
+            setCurrentScreen('dashboard');
+          } else {
+            setCurrentScreen('welcome');
+          }
+        })
+        .catch((error) => {
+          console.log('Unable to restore authentication session:', error);
+          setCurrentScreen('welcome');
+        });
     }, 4000);
 
     return () => clearTimeout(timer);
@@ -82,7 +96,20 @@ export default function App() {
     return (
       <DashboardScreen
         userName={user?.full_name || 'there'}
-        onLogout={() => {
+        onLogout={async () => {
+          const session = await getAuthSession();
+
+          if (session) {
+            fetch(`${API_BASE_URL}/index.php/api/auth/logout`, {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${session.token}`,
+                Accept: 'application/json',
+              },
+            }).catch(() => undefined);
+          }
+
+          await clearAuthSession();
           setUser(null);
           setCurrentScreen('auth');
         }}

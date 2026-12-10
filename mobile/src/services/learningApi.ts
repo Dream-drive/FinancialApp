@@ -1,5 +1,6 @@
 
 import { Ionicons } from '@expo/vector-icons';
+import { API_BASE_URL } from '../config/api';
 
 export type Lesson = {
   id: string;
@@ -30,8 +31,6 @@ type LearningPathsResponse = {
   data?: LearningPath[];
 };
 
-const API_BASE_URL =
-  'http://10.101.30.147/financialapp-api';
 
 export async function fetchLearningPaths(): Promise<LearningPath[]> {
   const response = await fetch(

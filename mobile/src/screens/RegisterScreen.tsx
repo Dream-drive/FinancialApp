@@ -13,6 +13,8 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
+import { API_BASE_URL } from '../config/api';
+import { saveAuthSession } from '../services/authSession';
 
 type RegisteredUser = {
   full_name: string;
@@ -25,8 +27,7 @@ type RegisterScreenProps = {
 };
 
 // Correct API address
-const API_URL =
-  'http://10.101.30.147/financialapp-api/register.php';
+const API_URL = `${API_BASE_URL}/index.php/api/auth/register`;
 
 export default function RegisterScreen({
   onBack,
@@ -100,13 +101,18 @@ export default function RegisterScreen({
       const result = await response.json();
 
       // Check whether registration was successful
-      if (response.ok && result.success && result.user) {
+      if (response.ok && result.success && result.data?.user && result.data?.token) {
         const registeredUser: RegisteredUser = {
           full_name:
-            result.user.full_name || fullName.trim(),
+            result.data.user.full_name || fullName.trim(),
           email:
-            result.user.email || email.trim().toLowerCase(),
+            result.data.user.email || email.trim().toLowerCase(),
         };
+
+        await saveAuthSession({
+          token: result.data.token,
+          user: result.data.user,
+        });
 
         // Send the user's details to App.tsx.
         // App.tsx will open the dashboard.

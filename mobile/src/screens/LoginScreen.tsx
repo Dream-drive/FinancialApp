@@ -14,6 +14,8 @@ import {
 } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
+import { API_BASE_URL } from '../config/api';
+import { saveAuthSession } from '../services/authSession';
 
 type LoggedInUser = {
   id: number;
@@ -26,8 +28,7 @@ type LoginScreenProps = {
   onLoggedIn: (user: LoggedInUser) => void;
 };
 
-const API_URL =
-  'http://10.101.30.147/financialapp-api/login.php';
+const API_URL = `${API_BASE_URL}/index.php/api/auth/login`;
 
 export default function LoginScreen({
   onBack,
@@ -65,12 +66,17 @@ export default function LoginScreen({
 
       const result = await response.json();
 
-      if (response.ok && result.success && result.user) {
+      if (response.ok && result.success && result.data?.user && result.data?.token) {
         const loggedInUser: LoggedInUser = {
-          id: result.user.id,
-          full_name: result.user.full_name,
-          email: result.user.email,
+          id: result.data.user.id,
+          full_name: result.data.user.full_name,
+          email: result.data.user.email,
         };
+
+        await saveAuthSession({
+          token: result.data.token,
+          user: result.data.user,
+        });
 
         onLoggedIn(loggedInUser);
       } else {
