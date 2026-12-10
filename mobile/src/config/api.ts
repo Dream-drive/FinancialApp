@@ -20,6 +20,10 @@ export const API_ENDPOINTS = {
   learningProgress: requiredEnv(
     'EXPO_PUBLIC_API_LEARNING_PROGRESS_URL'
   ),
+  profile: requiredEnv('EXPO_PUBLIC_API_PROFILE_URL'),
+  updateProfile: requiredEnv(
+    'EXPO_PUBLIC_API_UPDATE_PROFILE_URL'
+  ),
 };
 
 export const TWO_SALARIES_AUDIO_URL =

@@ -7,6 +7,39 @@ use PDO;
 
 final class User
 {
+    public static function findById(int $id): ?array
+    {
+        $statement = Database::connection()->prepare(
+            "SELECT id, full_name, email, profile_image, created_at
+             FROM users
+             WHERE id = ?
+             LIMIT 1"
+        );
+        $statement->execute([$id]);
+        $user = $statement->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($user) ? $user : null;
+    }
+
+    public static function updateProfile(
+        int $id,
+        string $fullName
+    ): array {
+        $database = Database::connection();
+        $statement = $database->prepare(
+            "UPDATE users
+             SET full_name = ?
+             WHERE id = ?"
+        );
+        $statement->execute([trim($fullName), $id]);
+
+        $user = self::findById($id);
+        if ($user === null) {
+            throw new \RuntimeException("User not found.");
+        }
+
+        return $user;
+    }
     public static function findByEmail(string $email): ?array
     {
         $statement = Database::connection()->prepare(

@@ -17,6 +17,7 @@ import {
 } from '../../progress/services/progressApi';
 import type { LearningProgress } from '../../progress/types/progress';
 import { ProgressCard } from '../components/ProgressCard';
+import ProfileScreen from '../../profile/screens/ProfileScreen';
 
 type DashboardScreenProps = {
   userName?: string;
@@ -466,6 +467,14 @@ export default function DashboardScreen({
     if (activeTab === 'Learn') {
   return <LearningCentreScreen />;
 }
+    if (activeTab === 'Profile') {
+      return (
+        <ProfileScreen
+          onBack={() => setActiveTab('Home')}
+          onLogout={() => onLogout?.()}
+        />
+      );
+    }
     const tabInfo: Record<
       Exclude<TabName, 'Home'>,
       {
@@ -532,20 +541,6 @@ export default function DashboardScreen({
               SECTION READY FOR DEVELOPMENT
             </Text>
           </View>
-
-          {activeTab === 'Profile' && (
-            <TouchableOpacity
-              style={styles.logoutButton}
-              onPress={onLogout}
-            >
-              <Ionicons
-                name="log-out-outline"
-                size={19}
-                color="#b74747"
-              />
-              <Text style={styles.logoutText}>Log out</Text>
-            </TouchableOpacity>
-          )}
 
           <TouchableOpacity
             style={styles.backHomeButton}

@@ -6,6 +6,7 @@ use App\Http\Request;
 use App\Controllers\AuthController;
 use App\Controllers\LearningController;
 use App\Controllers\ProgressController;
+use App\Controllers\ProfileController;
 
 $router = new Router();
 
@@ -38,6 +39,14 @@ $router->get("/api/users/me/progress", function (): never {
 
 $router->patch("/api/learning-progress", function (): never {
     (new ProgressController())->update(new Request());
+});
+
+$router->get("/api/users/me", function (): never {
+    (new ProfileController())->show(new Request());
+});
+
+$router->patch("/api/users/me", function (): never {
+    (new ProfileController())->update(new Request());
 });
 
 return $router;
