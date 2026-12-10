@@ -5,6 +5,7 @@ use App\Http\JsonResponse;
 use App\Http\Request;
 use App\Controllers\AuthController;
 use App\Controllers\LearningController;
+use App\Controllers\ProgressController;
 
 $router = new Router();
 
@@ -29,6 +30,14 @@ $router->post("/api/auth/logout", function (): never {
 
 $router->get("/api/learning-paths", function (): never {
     (new LearningController())->catalogue();
+});
+
+$router->get("/api/users/me/progress", function (): never {
+    (new ProgressController())->summary(new Request());
+});
+
+$router->patch("/api/learning-progress", function (): never {
+    (new ProgressController())->update(new Request());
 });
 
 return $router;

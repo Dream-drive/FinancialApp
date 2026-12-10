@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import LearningCentreScreen from '../../learning/screens/LearningCentreScreen';
+import { getAuthSession } from '../../auth/services/authSession';
+import {
+  fetchLearningProgress,
+  type LearningProgress,
+} from '../../progress/services/progressApi';
 
 type DashboardScreenProps = {
   userName?: string;
@@ -36,6 +41,31 @@ export default function DashboardScreen({
   onLogout,
 }: DashboardScreenProps) {
   const [activeTab, setActiveTab] = useState<TabName>('Home');
+  const [progress, setProgress] = useState<LearningProgress>({
+    percentage: 0,
+    lessons_completed: 0,
+    stories_listened: 0,
+    quizzes_completed: 0,
+    total_lessons: 0,
+  });
+
+  useEffect(() => {
+    getAuthSession()
+      .then((session) => {
+        if (session) {
+          return fetchLearningProgress(session);
+        }
+        return null;
+      })
+      .then((progressData) => {
+        if (progressData) {
+          setProgress(progressData);
+        }
+      })
+      .catch((error) => {
+        console.log('Unable to load learning progress:', error);
+      });
+  }, []);
 
   const firstName = userName.split(' ')[0];
 
@@ -212,31 +242,42 @@ export default function DashboardScreen({
       </View>
 
       <View style={styles.progressNumbers}>
-        <Text style={styles.progressPercentage}>0%</Text>
-        <Text style={styles.progressStatus}>Just getting started</Text>
+        <Text style={styles.progressPercentage}>{progress.percentage}%</Text>
+        <Text style={styles.progressStatus}>
+          {progress.percentage === 0
+            ? 'Just getting started'
+            : progress.percentage === 100
+            ? 'Programme complete'
+            : 'Making progress'}
+        </Text>
       </View>
 
       <View style={styles.progressTrack}>
-        <View style={styles.progressFill} />
+        <View
+          style={[
+            styles.progressFill,
+            { width: `${progress.percentage}%` },
+          ]}
+        />
       </View>
 
       <View style={styles.statsRow}>
         <View style={styles.statItem}>
-          <Text style={styles.statNumber}>0</Text>
+          <Text style={styles.statNumber}>{progress.lessons_completed}</Text>
           <Text style={styles.statLabel}>Lessons completed</Text>
         </View>
 
         <View style={styles.statDivider} />
 
         <View style={styles.statItem}>
-          <Text style={styles.statNumber}>0</Text>
+          <Text style={styles.statNumber}>{progress.stories_listened}</Text>
           <Text style={styles.statLabel}>Stories listened</Text>
         </View>
 
         <View style={styles.statDivider} />
 
         <View style={styles.statItem}>
-          <Text style={styles.statNumber}>0</Text>
+          <Text style={styles.statNumber}>{progress.quizzes_completed}</Text>
           <Text style={styles.statLabel}>Quizzes completed</Text>
         </View>
       </View>

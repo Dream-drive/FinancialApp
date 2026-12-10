@@ -1,6 +1,6 @@
 
 import { Ionicons } from '@expo/vector-icons';
-import { API_BASE_URL } from '../../../config/api';
+import { API_ENDPOINTS } from '../../../config/api';
 
 export type Lesson = {
   id: string;
@@ -34,7 +34,7 @@ type LearningPathsResponse = {
 
 export async function fetchLearningPaths(): Promise<LearningPath[]> {
   const response = await fetch(
-    `${API_BASE_URL}/index.php/api/learning-paths`,
+    API_ENDPOINTS.learningPaths,
     {
       method: 'GET',
       headers: {

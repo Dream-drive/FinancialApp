@@ -10,6 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import type { Lesson } from '../services/learningApi';
+import { TWO_SALARIES_AUDIO_URL } from '../../../config/api';
 
 const COLORS = {
   ink: '#10251f',
@@ -27,8 +28,6 @@ const COLORS = {
 
 // Add the hosted MP3 URL here when it is ready.
 // Keep null for now; the screen will show the player placeholder.
-const TWO_SALARIES_AUDIO_URL: string | null =
-  'http://10.101.30.147/financialapp-api/audio/The-Two-Salaries.mp3';
 
 type Props = {
   lesson: Lesson;

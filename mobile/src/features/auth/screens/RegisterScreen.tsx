@@ -13,7 +13,7 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
-import { API_BASE_URL } from '../../../config/api';
+import { API_ENDPOINTS } from '../../../config/api';
 import { saveAuthSession } from '../services/authSession';
 
 type RegisteredUser = {
@@ -27,7 +27,7 @@ type RegisterScreenProps = {
 };
 
 // Correct API address
-const API_URL = `${API_BASE_URL}/index.php/api/auth/register`;
+const API_URL = API_ENDPOINTS.register;
 
 export default function RegisterScreen({
   onBack,

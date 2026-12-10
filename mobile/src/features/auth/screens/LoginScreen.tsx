@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
-import { API_BASE_URL } from '../../../config/api';
+import { API_ENDPOINTS } from '../../../config/api';
 import { saveAuthSession } from '../services/authSession';
 
 type LoggedInUser = {
@@ -28,7 +28,7 @@ type LoginScreenProps = {
   onLoggedIn: (user: LoggedInUser) => void;
 };
 
-const API_URL = `${API_BASE_URL}/index.php/api/auth/login`;
+const API_URL = API_ENDPOINTS.login;
 
 export default function LoginScreen({
   onBack,

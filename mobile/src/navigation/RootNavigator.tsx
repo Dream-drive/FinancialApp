@@ -7,7 +7,7 @@ import RegisterScreen from '../features/auth/screens/RegisterScreen';
 import LoginScreen from '../features/auth/screens/LoginScreen';
 import DashboardScreen from '../features/dashboard/screens/DashboardScreen';
 import { clearAuthSession, getAuthSession } from '../features/auth/services/authSession';
-import { API_BASE_URL } from '../config/api';
+import { API_ENDPOINTS } from '../config/api';
 
 type AppScreen =
   | 'splash'
@@ -85,7 +85,7 @@ export default function RootNavigator() {
           const session = await getAuthSession();
 
           if (session) {
-            fetch(`${API_BASE_URL}/index.php/api/auth/logout`, {
+            fetch(API_ENDPOINTS.logout, {
               method: 'POST',
               headers: {
                 Authorization: `Bearer ${session.token}`,
