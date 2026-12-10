@@ -8,6 +8,7 @@ use App\Controllers\LearningController;
 use App\Controllers\ProgressController;
 use App\Controllers\ProfileController;
 use App\Controllers\StoryController;
+use App\Controllers\QuizController;
 
 $router = new Router();
 
@@ -56,6 +57,14 @@ $router->get("/api/stories", function (): never {
 
 $router->post("/api/stories/progress", function (): never {
     (new StoryController())->saveProgress(new Request());
+});
+
+$router->get("/api/quizzes", function (): never {
+    (new QuizController())->index(new Request());
+});
+
+$router->post("/api/quizzes/attempts", function (): never {
+    (new QuizController())->submit(new Request());
 });
 
 return $router;

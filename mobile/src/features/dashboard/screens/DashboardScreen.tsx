@@ -19,6 +19,7 @@ import type { LearningProgress } from '../../progress/types/progress';
 import { ProgressCard } from '../components/ProgressCard';
 import ProfileScreen from '../../profile/screens/ProfileScreen';
 import StoriesScreen from '../../stories/screens/StoriesScreen';
+import QuizzesScreen from '../../quizzes/screens/QuizzesScreen';
 
 type DashboardScreenProps = {
   userName?: string;
@@ -37,7 +38,7 @@ const COLORS = {
   gold: '#f1c66d',
 };
 
-type TabName = 'Home' | 'Learn' | 'Stories' | 'Practice' | 'Profile';
+type TabName = 'Home' | 'Learn' | 'Stories' | 'Practice' | 'Quizzes' | 'Profile';
 
 export default function DashboardScreen({
   userName = 'there',
@@ -103,7 +104,7 @@ export default function DashboardScreen({
       icon: 'help-circle-outline',
       color: '#f5eafa',
       iconColor: '#9560a7',
-      tab: 'Practice' as TabName,
+      tab: 'Quizzes' as TabName,
     },
   ];
 
@@ -479,6 +480,23 @@ export default function DashboardScreen({
     if (activeTab === 'Stories') {
       return <StoriesScreen onBack={() => setActiveTab('Home')} />;
     }
+    if (activeTab === 'Quizzes') {
+      return (
+        <QuizzesScreen
+          onBack={() => setActiveTab('Home')}
+          onQuizCompleted={() => {
+            getAuthSession()
+              .then((session) => session && fetchLearningProgress(session))
+              .then((progressData) => {
+                if (progressData) setProgress(progressData);
+              })
+              .catch((error) => {
+                console.log('Unable to refresh quiz progress:', error);
+              });
+          }}
+        />
+      );
+    }
     const tabInfo: Record<
       Exclude<TabName, 'Home'>,
       {
@@ -498,6 +516,12 @@ export default function DashboardScreen({
         description:
           'Discover relatable stories that make financial education interesting.',
         icon: 'headset-outline',
+      },
+      Quizzes: {
+        title: 'Financial Quizzes',
+        description:
+          'Check your knowledge and practise everyday financial decisions.',
+        icon: 'help-circle-outline',
       },
       Practice: {
         title: 'Practice Centre',
