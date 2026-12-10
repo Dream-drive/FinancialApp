@@ -1,6 +1,6 @@
 
 import { Ionicons } from '@expo/vector-icons';
-import { API_BASE_URL } from '../config/api';
+import { API_BASE_URL } from '../../../config/api';
 
 export type Lesson = {
   id: string;
