@@ -34,7 +34,7 @@ type LearningPathsResponse = {
 
 export async function fetchLearningPaths(): Promise<LearningPath[]> {
   const response = await fetch(
-    `${API_BASE_URL}/learning_paths.php`,
+    `${API_BASE_URL}/index.php/api/learning-paths`,
     {
       method: 'GET',
       headers: {

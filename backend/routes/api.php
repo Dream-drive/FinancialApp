@@ -4,6 +4,7 @@ use App\Http\Router;
 use App\Http\JsonResponse;
 use App\Http\Request;
 use App\Controllers\AuthController;
+use App\Controllers\LearningController;
 
 $router = new Router();
 
@@ -24,6 +25,10 @@ $router->post("/api/auth/login", function (): never {
 
 $router->post("/api/auth/logout", function (): never {
     (new AuthController())->logout(new Request());
+});
+
+$router->get("/api/learning-paths", function (): never {
+    (new LearningController())->catalogue();
 });
 
 return $router;
