@@ -26,7 +26,7 @@ type RegisterScreenProps = {
 
 // Correct API address
 const API_URL =
-  'http://10.101.30.147/financialapp-api/register.php';
+  'http://10.184.235.147/financialapp-api/register.php';
 
 export default function RegisterScreen({
   onBack,

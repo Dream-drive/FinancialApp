@@ -34,7 +34,16 @@ const CATEGORIES = [
   'Business',
 ];
 
-export default function LearningCentreScreen() {
+type LearningCentreScreenProps = {
+  userId?: string;
+};
+
+export default function LearningCentreScreen({
+  userId,
+ 
+
+}: LearningCentreScreenProps) {
+
   const [learningPaths, setLearningPaths] = useState<LearningPath[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);

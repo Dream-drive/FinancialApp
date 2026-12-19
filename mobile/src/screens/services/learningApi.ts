@@ -31,7 +31,7 @@ type LearningPathsResponse = {
 };
 
 const API_BASE_URL =
-  'http://10.101.30.147/financialapp-api';
+  'http://10.184.235.147/financialapp-api';
 
 export async function fetchLearningPaths(): Promise<LearningPath[]> {
   const response = await fetch(

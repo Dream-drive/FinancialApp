@@ -1,3 +1,4 @@
+
 import React, { useMemo, useState } from 'react';
 import {
   View,
@@ -25,14 +26,19 @@ const COLORS = {
   danger: '#a83b32',
 };
 
-// Add the hosted MP3 URL here when it is ready.
-// Keep null for now; the screen will show the player placeholder.
 const TWO_SALARIES_AUDIO_URL: string | null =
-  'http://10.101.30.147/financialapp-api/audio/The-Two-Salaries.mp3';
+  'http://10.184.235.147/financialapp-api/audio/The-Two-Salaries.mp3';
 
 type Props = {
   lesson: Lesson;
   onBack: () => void;
+};
+
+type BudgetCategory = {
+  id: string;
+  label: string;
+  amount: string;
+  kind: 'expense' | 'savings';
 };
 
 const STAGES = [
@@ -91,10 +97,17 @@ export default function TwoSalariesLearningScreen({ lesson, onBack }: Props) {
   const [stage, setStage] = useState(0);
   const [completedStages, setCompletedStages] = useState<number[]>([]);
   const [salary, setSalary] = useState('2000');
-  const [food, setFood] = useState('800');
-  const [transport, setTransport] = useState('500');
-  const [bills, setBills] = useState('300');
-  const [savings, setSavings] = useState('400');
+  const [salaryMode, setSalaryMode] = useState<'preset' | 'manual'>('preset');
+  const [salaryOptionsVisible, setSalaryOptionsVisible] = useState(false);
+  const [categories, setCategories] = useState<BudgetCategory[]>([
+    { id: 'food', label: 'Food', amount: '800', kind: 'expense' },
+    { id: 'transport', label: 'Transport', amount: '500', kind: 'expense' },
+    { id: 'bills', label: 'Bills', amount: '300', kind: 'expense' },
+    { id: 'savings', label: 'Savings', amount: '400', kind: 'savings' },
+  ]);
+  const [addCategoryVisible, setAddCategoryVisible] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [categoryError, setCategoryError] = useState('');
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
 
@@ -105,9 +118,67 @@ export default function TwoSalariesLearningScreen({ lesson, onBack }: Props) {
 
   const budget = useMemo(() => {
     const income = money(salary);
-    const total = money(food) + money(transport) + money(bills) + money(savings);
-    return { income, total, remaining: income - total };
-  }, [salary, food, transport, bills, savings]);
+    const expenses = categories
+      .filter(item => item.kind === 'expense')
+      .reduce((sum, item) => sum + money(item.amount), 0);
+    const savingsTotal = categories
+      .filter(item => item.kind === 'savings')
+      .reduce((sum, item) => sum + money(item.amount), 0);
+    const total = expenses + savingsTotal;
+    return {
+      income,
+      expenses,
+      savings: savingsTotal,
+      total,
+      remaining: income - total,
+      savingsPercent: income > 0 ? Math.round((savingsTotal / income) * 100) : 0,
+      expensePercent: income > 0 ? Math.min(100, (expenses / income) * 100) : 0,
+    };
+  }, [salary, categories]);
+
+  const updateCategoryAmount = (id: string, amount: string) => {
+    setCategories(previous =>
+      previous.map(item => item.id === id ? { ...item, amount: amount.replace(/[^0-9.]/g, '') } : item),
+    );
+  };
+
+  const removeCategory = (id: string) => {
+    setCategories(previous => previous.filter(item => item.id !== id));
+  };
+
+  const addCategory = () => {
+    const name = newCategoryName.trim();
+    if (!name) {
+      setCategoryError('Enter a name for this category.');
+      return;
+    }
+    if (categories.some(item => item.label.toLowerCase() === name.toLowerCase())) {
+      setCategoryError('A category with this name already exists.');
+      return;
+    }
+    setCategories(previous => [
+      ...previous,
+      { id: `custom-${Date.now()}`, label: name, amount: '0', kind: 'expense' },
+    ]);
+    setNewCategoryName('');
+    setCategoryError('');
+    setAddCategoryVisible(false);
+  };
+
+  const resetBudget = () => {
+    setSalary('2000');
+    setSalaryMode('preset');
+    setSalaryOptionsVisible(false);
+    setCategories([
+      { id: 'food', label: 'Food', amount: '800', kind: 'expense' },
+      { id: 'transport', label: 'Transport', amount: '500', kind: 'expense' },
+      { id: 'bills', label: 'Bills', amount: '300', kind: 'expense' },
+      { id: 'savings', label: 'Savings', amount: '400', kind: 'savings' },
+    ]);
+    setAddCategoryVisible(false);
+    setNewCategoryName('');
+    setCategoryError('');
+  };
 
   const quizScore = QUESTIONS.reduce(
     (score, question, index) => score + (answers[index] === question.answer ? 1 : 0),
@@ -353,64 +424,499 @@ export default function TwoSalariesLearningScreen({ lesson, onBack }: Props) {
     </>
   );
 
+  // UPDATED STAGE 3: STORY EXPLANATION
   const renderLearning = () => (
     <>
       <View style={styles.hero}>
         <View style={styles.eyebrowPill}>
           <Ionicons name="school-outline" size={14} color={COLORS.lime} />
-          <Text style={styles.eyebrowText}>STAGE 3 · UNDERSTAND</Text>
+          <Text style={styles.eyebrowText}>STAGE 3 · STORY EXPLANATION</Text>
         </View>
-        <Text style={styles.heroTitle}>What the story teaches us</Text>
+        <Text style={styles.heroTitle}>Money Is a Seed</Text>
         <Text style={styles.heroDescription}>
-          Connect the story to the everyday financial decisions you make.
+          Let's go deeper into the story. Understand the decisions Kwame and Evans made, and discover the principle that can change how you see money.
         </Text>
       </View>
 
-      {[
-        {
-          title: '1. Income: know what comes in',
-          text: 'Income is money received from work, business, services, investments or other sources. Before making spending plans, know how much money you can actually use. If your income changes from month to month, plan carefully using a realistic amount.',
-          example: 'Example: If your take-home salary is GH₵2,000, that is the amount you begin planning with, not a hoped-for future payment.',
-        },
-        {
-          title: '2. Needs and wants: know the difference',
-          text: 'Needs are things that are important for daily living, such as basic food, housing, essential transport and necessary bills. Wants are things you would like to have but can delay or live without. Some expenses may be needs for one person and wants for another depending on their situation.',
-          example: 'Ask yourself: Is this necessary now? Can I choose a less expensive option? Can it wait?',
-        },
-        {
-          title: '3. Spending: make deliberate choices',
-          text: 'Every time you spend, you use money that could have served another purpose. This does not mean you should never enjoy your income. It means you should spend with a plan and avoid allowing small, repeated purchases to consume money meant for important priorities.',
-          example: 'Write down your regular expenses for a week. You may discover spending patterns you did not notice.',
-        },
-        {
-          title: '4. Budgeting: give your money a plan',
-          text: 'A budget is a plan for how income will be shared among expenses, savings and other priorities. A useful budget is realistic. It should reflect your actual income and responsibilities, and it should be reviewed when your situation changes.',
-          example: 'List income first, then essential expenses, savings and other planned spending. Check that the total does not exceed your income.',
-        },
-        {
-          title: '5. Saving: prepare for tomorrow',
-          text: 'Saving means setting aside part of your money for a future need or goal. You can save for emergencies, education, equipment, a business plan or another important purpose. Even a small amount saved consistently can help build the habit.',
-          example: 'Choose a savings target that fits your income. Keep it separate from the money you use for everyday spending where possible.',
-        },
-      ].map(section => (
-        <View key={section.title} style={styles.contentCard}>
-          <Text style={styles.sectionTitle}>{section.title}</Text>
-          <Text style={styles.bodyText}>{section.text}</Text>
-          <View style={styles.exampleBox}>
-            <Text style={styles.exampleLabel}>PUT IT INTO PRACTICE</Text>
-            <Text style={styles.exampleText}>{section.example}</Text>
+      {/* CENTRAL PRINCIPLE */}
+      <View style={styles.seedMainCard}>
+        <View style={styles.seedMainIcon}>
+          <Ionicons name="leaf" size={34} color={COLORS.darkGreen} />
+        </View>
+        <Text style={styles.seedMainEyebrow}>THE BIG IDEA</Text>
+        <Text style={styles.seedMainTitle}>MONEY IS A SEED.</Text>
+        <Text style={styles.seedMainText}>
+          Don't eat everything you harvest. Preserve something that can help you produce again.
+        </Text>
+      </View>
+
+      {/* SECTION 1 */}
+      <View style={styles.storyExplanationCard}>
+        <View style={styles.storySectionHeading}>
+          <View style={styles.storySectionNumber}>
+            <Text style={styles.storySectionNumberText}>01</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.storySectionEyebrow}>UNDERSTANDING MONEY</Text>
+            <Text style={styles.storySectionTitle}>Money is a fruit. Money is a seed.</Text>
           </View>
         </View>
-      ))}
 
-      <View style={styles.infoCard}>
-        <Ionicons name="leaf-outline" size={22} color={COLORS.green} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.infoTitle}>Remember the bigger idea</Text>
-          <Text style={styles.infoBody}>
-            Work can help us earn. Knowledge helps us make decisions. Discipline helps us act on those decisions. Managing money is a skill that can be learned and improved.
+        <Text style={styles.storySpokenText}>
+          Think about this for a moment...
+        </Text>
+        <Text style={styles.storySpokenText}>
+          Before money came into your hands...
+        </Text>
+        <Text style={styles.storySpokenText}>
+          You did something.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          You worked. You provided a service. You produced something of value.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          And as a result...
+        </Text>
+        <Text style={styles.storySpokenText}>
+          Money came to you.
+        </Text>
+
+        <View style={styles.moneyCycle}>
+          <View style={styles.moneyCycleItem}>
+            <Ionicons name="construct-outline" size={23} color={COLORS.green} />
+            <Text style={styles.moneyCycleTitle}>WORK</Text>
+            <Text style={styles.moneyCycleText}>You produce value.</Text>
+          </View>
+          <Ionicons name="arrow-forward" size={18} color={COLORS.green} />
+          <View style={styles.moneyCycleItem}>
+            <Ionicons name="cash-outline" size={23} color={COLORS.green} />
+            <Text style={styles.moneyCycleTitle}>MONEY</Text>
+            <Text style={styles.moneyCycleText}>You receive a reward.</Text>
+          </View>
+        </View>
+
+        <Text style={styles.storySpokenText}>
+          So money is a fruit. It is the result of something you have already done.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          But listen...
+        </Text>
+        <Text style={styles.storySpokenText}>
+          Inside every fruit, there is a seed. And that seed has the potential to produce another harvest.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          That is how you should also understand money.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          Money is not only something you receive to spend. It is also something you can preserve, plant and use to create future value.
+        </Text>
+
+        <View style={styles.storyHighlight}>
+          <Ionicons name="leaf-outline" size={22} color={COLORS.green} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.storyHighlightTitle}>REMEMBER THIS</Text>
+            <Text style={styles.storyHighlightText}>
+              Money is the fruit of yesterday's work and a seed for tomorrow's opportunities.
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* SECTION 2 */}
+      <View style={styles.storyExplanationCard}>
+        <View style={styles.storySectionHeading}>
+          <View style={styles.storySectionNumber}>
+            <Text style={styles.storySectionNumberText}>02</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.storySectionEyebrow}>THE FARMER'S LESSON</Text>
+            <Text style={styles.storySectionTitle}>The farmer who eats all his seeds</Text>
+          </View>
+        </View>
+
+        <View style={styles.farmerIllustration}>
+          <Ionicons name="leaf" size={43} color={COLORS.green} />
+          <Ionicons name="arrow-down" size={20} color={COLORS.muted} />
+          <Ionicons name="nutrition-outline" size={43} color={COLORS.gold} />
+          <Ionicons name="arrow-down" size={20} color={COLORS.muted} />
+          <Ionicons name="leaf-outline" size={43} color={COLORS.green} />
+        </View>
+
+        <Text style={styles.storySpokenText}>
+          Imagine a farmer who has just harvested his crops.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          He takes everything he has harvested and eats all of it.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          He keeps nothing for planting.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          What happens when the next planting season comes?
+        </Text>
+        <Text style={styles.storySpokenText}>
+          He has nothing to sow.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          And if he does not plant, he cannot expect another harvest from that land.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          This is why a wise farmer does not consume everything he harvests. He preserves some of the seeds so that he can plant again.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          The same principle applies to money.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          When money comes into your hands, you should not consume everything. Set aside something that can help you prepare for tomorrow.
+        </Text>
+
+        <View style={styles.seedComparison}>
+          <View style={styles.seedComparisonItem}>
+            <Ionicons name="fast-food-outline" size={27} color={COLORS.danger} />
+            <Text style={styles.seedComparisonTitle}>EAT EVERYTHING</Text>
+            <Text style={styles.seedComparisonText}>
+              Nothing remains to plant. The next harvest becomes difficult.
+            </Text>
+          </View>
+          <View style={styles.seedComparisonDivider} />
+          <View style={styles.seedComparisonItem}>
+            <Ionicons name="leaf-outline" size={27} color={COLORS.green} />
+            <Text style={styles.seedComparisonTitle}>SAVE SOME SEEDS</Text>
+            <Text style={styles.seedComparisonText}>
+              Preserve something today so you can produce again tomorrow.
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.storyHighlight}>
+          <Ionicons name="alert-circle-outline" size={22} color={COLORS.green} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.storyHighlightTitle}>THE PRINCIPLE</Text>
+            <Text style={styles.storyHighlightText}>
+              Don't consume what you need to produce again.
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* SECTION 3 */}
+      <View style={styles.storyExplanationCard}>
+        <View style={styles.storySectionHeading}>
+          <View style={styles.storySectionNumber}>
+            <Text style={styles.storySectionNumberText}>03</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.storySectionEyebrow}>THE TWO FRIENDS</Text>
+            <Text style={styles.storySectionTitle}>Same salary. Different decisions.</Text>
+          </View>
+        </View>
+
+        <Text style={styles.storySpokenText}>
+          Now, let's return to the two friends in our story.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          Kwame and Evans worked in the same company. They held the same position and received the same salary.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          But they did not make the same decisions.
+        </Text>
+
+        <View style={styles.friendComparison}>
+          <View style={styles.friendCard}>
+            <View style={styles.friendIconKwame}>
+              <Ionicons name="person" size={29} color={COLORS.danger} />
+            </View>
+            <Text style={styles.friendName}>KWAME</Text>
+            <Text style={styles.friendDescription}>Consumed his salary.</Text>
+            <View style={styles.friendDivider} />
+            {[
+              'Paid his bills',
+              'Bought a new phone',
+              'Bought new clothes',
+              'Went out with friends',
+              'Waited for payday again',
+            ].map(item => (
+              <View key={item} style={styles.friendPoint}>
+                <Ionicons name="close-circle" size={13} color={COLORS.danger} />
+                <Text style={styles.friendPointText}>{item}</Text>
+              </View>
+            ))}
+            <Text style={styles.friendOutcome}>Nothing set aside for future growth.</Text>
+          </View>
+
+          <View style={styles.friendCard}>
+            <View style={styles.friendIconEvans}>
+              <Ionicons name="person" size={29} color={COLORS.green} />
+            </View>
+            <Text style={styles.friendName}>EVANS</Text>
+            <Text style={styles.friendDescription}>Preserved part of his salary.</Text>
+            <View style={styles.friendDivider} />
+            {[
+              'Saved before spending',
+              'Learned a new skill',
+              'Started a small business',
+              'Built another income source',
+              'Continued saving',
+            ].map(item => (
+              <View key={item} style={styles.friendPoint}>
+                <Ionicons name="checkmark-circle" size={13} color={COLORS.green} />
+                <Text style={styles.friendPointText}>{item}</Text>
+              </View>
+            ))}
+            <Text style={styles.friendOutcome}>Created more opportunities over time.</Text>
+          </View>
+        </View>
+
+        <Text style={styles.storySpokenText}>
+          Kwame enjoyed his money for a few days. Then it disappeared. He began counting the days until the next salary.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          Evans made a different choice. Before spending anything, he saved a small portion. He also learned a new skill and started a tiny side business.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          Five years later, his salary was no longer his only source of income.
+        </Text>
+
+        <View style={styles.storyHighlight}>
+          <Ionicons name="git-compare-outline" size={22} color={COLORS.green} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.storyHighlightTitle}>THE DIFFERENCE</Text>
+            <Text style={styles.storyHighlightText}>
+              It was not a bigger paycheck. It was a different mindset and a different set of financial decisions.
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* SECTION 4 */}
+      <View style={styles.storyExplanationCard}>
+        <View style={styles.storySectionHeading}>
+          <View style={styles.storySectionNumber}>
+            <Text style={styles.storySectionNumberText}>04</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.storySectionEyebrow}>THE SAVING PRINCIPLE</Text>
+            <Text style={styles.storySectionTitle}>Save before expenses</Text>
+          </View>
+        </View>
+
+        <Text style={styles.storySpokenText}>
+          What was the first important habit Evans developed?
+        </Text>
+        <Text style={styles.storySpokenText}>
+          He learned to save before expenses.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          He did not wait until the end of the month to see whether something would remain.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          He made saving part of his plan from the beginning.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          This is a discipline. It means deciding that a portion of your income has a future purpose before optional spending takes over.
+        </Text>
+
+        <View style={styles.saveFirstVisual}>
+          <View style={styles.saveFirstStep}>
+            <View style={styles.saveFirstIcon}>
+              <Ionicons name="cash-outline" size={23} color={COLORS.green} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.saveFirstTitle}>1. Receive your income</Text>
+              <Text style={styles.saveFirstText}>Know what has come into your hands.</Text>
+            </View>
+          </View>
+          <Ionicons name="arrow-down" size={19} color={COLORS.green} />
+          <View style={[styles.saveFirstStep, styles.saveFirstStepActive]}>
+            <View style={styles.saveFirstIcon}>
+              <Ionicons name="leaf-outline" size={23} color={COLORS.green} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.saveFirstTitle}>2. Set aside your savings</Text>
+              <Text style={styles.saveFirstText}>Preserve a realistic amount for future needs and opportunities.</Text>
+            </View>
+          </View>
+          <Ionicons name="arrow-down" size={19} color={COLORS.green} />
+          <View style={styles.saveFirstStep}>
+            <View style={styles.saveFirstIcon}>
+              <Ionicons name="receipt-outline" size={23} color={COLORS.green} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.saveFirstTitle}>3. Plan your expenses</Text>
+              <Text style={styles.saveFirstText}>Use the remaining income to manage your responsibilities.</Text>
+            </View>
+          </View>
+        </View>
+
+        <Text style={styles.storySpokenText}>
+          This does not mean ignoring food, rent, bills or other important responsibilities. It means making a realistic plan and treating saving as one of your priorities.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          Even when the amount is small, consistency can help you build the discipline.
+        </Text>
+
+        <View style={styles.storyHighlight}>
+          <Ionicons name="wallet-outline" size={22} color={COLORS.green} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.storyHighlightTitle}>REMEMBER</Text>
+            <Text style={styles.storyHighlightText}>
+              Don't wait to see what remains. Decide what you can reasonably save first.
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* SECTION 5 */}
+      <View style={styles.storyExplanationCard}>
+        <View style={styles.storySectionHeading}>
+          <View style={styles.storySectionNumber}>
+            <Text style={styles.storySectionNumberText}>05</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.storySectionEyebrow}>GROWING YOUR INCOME</Text>
+            <Text style={styles.storySectionTitle}>Create another source of income</Text>
+          </View>
+        </View>
+
+        <Text style={styles.storySpokenText}>
+          Now, there is another important part of Evans' story.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          He did not only save. He learned a new skill and started a small business.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          Why is this important?
+        </Text>
+        <Text style={styles.storySpokenText}>
+          Because sometimes your income may genuinely be too small to meet your responsibilities and save comfortably.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          When that happens, complaining alone will not create a new source of income.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          You may need to develop a skill, provide another service, start a small business or find another honest way to create value.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          Remember what we said earlier: money is a result of value produced.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          When you learn to create more value, you can create more opportunities to earn.
+        </Text>
+
+        <View style={styles.incomeGrowthCard}>
+          <View style={styles.incomeGrowthItem}>
+            <Ionicons name="school-outline" size={24} color={COLORS.green} />
+            <Text style={styles.incomeGrowthTitle}>LEARN</Text>
+            <Text style={styles.incomeGrowthText}>Develop useful knowledge and skills.</Text>
+          </View>
+          <Ionicons name="arrow-forward" size={17} color={COLORS.green} />
+          <View style={styles.incomeGrowthItem}>
+            <Ionicons name="briefcase-outline" size={24} color={COLORS.green} />
+            <Text style={styles.incomeGrowthTitle}>CREATE VALUE</Text>
+            <Text style={styles.incomeGrowthText}>Use your skills to solve problems.</Text>
+          </View>
+          <Ionicons name="arrow-forward" size={17} color={COLORS.green} />
+          <View style={styles.incomeGrowthItem}>
+            <Ionicons name="trending-up-outline" size={24} color={COLORS.green} />
+            <Text style={styles.incomeGrowthTitle}>EARN</Text>
+            <Text style={styles.incomeGrowthText}>Build another income opportunity.</Text>
+          </View>
+        </View>
+
+        <Text style={styles.storySpokenText}>
+          Evans' progress took time. It did not happen overnight. He kept learning, saving and building.
+        </Text>
+
+        <View style={styles.storyHighlight}>
+          <Ionicons name="trending-up-outline" size={22} color={COLORS.green} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.storyHighlightTitle}>THE LESSON</Text>
+            <Text style={styles.storyHighlightText}>
+              If your income is not enough, work towards increasing your ability to produce value and earn more.
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* SECTION 6 */}
+      <View style={styles.storyExplanationCard}>
+        <View style={styles.storySectionHeading}>
+          <View style={styles.storySectionNumber}>
+            <Text style={styles.storySectionNumberText}>06</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.storySectionEyebrow}>YOUR FINANCIAL FUTURE</Text>
+            <Text style={styles.storySectionTitle}>The harvest depends on what you plant</Text>
+          </View>
+        </View>
+
+        <Text style={styles.storySpokenText}>
+          Let's bring everything together.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          A farmer who refuses to plant should not expect a harvest from the seeds he never sowed.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          In the same way, if you consume every cedi that comes into your hands, you may leave yourself with nothing to prepare for tomorrow.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          Life will always bring responsibilities. There will always be things to buy, bills to pay and things you want to enjoy.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          But your future also needs attention.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          You need to preserve something for emergencies, opportunities, education, investment and the things you want to build.
+        </Text>
+        <Text style={styles.storySpokenText}>
+          And when your income is small, start with what is realistic. Keep developing yourself and working towards more opportunities.
+        </Text>
+
+        <View style={styles.harvestCard}>
+          <Ionicons name="sunny-outline" size={36} color={COLORS.gold} />
+          <Text style={styles.harvestTitle}>YOUR FUTURE HARVEST</Text>
+          <Text style={styles.harvestText}>
+            What you preserve and plant today can help create opportunities for tomorrow.
           </Text>
         </View>
+
+        <View style={styles.storyFinalTakeaway}>
+          <Text style={styles.storyFinalEyebrow}>THE TWO SALARIES · FINAL LESSON</Text>
+          <Text style={styles.storyFinalTitle}>MONEY IS A SEED.</Text>
+          <Text style={styles.storyFinalText}>
+            Don't eat everything you harvest.
+          </Text>
+          <Text style={styles.storyFinalText}>
+            Don't consume what you need to produce again.
+          </Text>
+          <Text style={styles.storyFinalText}>
+            Save before expenses. Develop your skills. Create more value.
+          </Text>
+          <View style={styles.storyFinalDivider} />
+          <Text style={styles.storyFinalClosing}>
+            Your financial future begins with what you do with the money in your hands today.
+          </Text>
+        </View>
+      </View>
+
+      {/* REFLECTION */}
+      <View style={styles.reflectionCard}>
+        <View style={styles.reflectionIcon}>
+          <Ionicons name="bulb-outline" size={24} color={COLORS.darkGreen} />
+        </View>
+        <Text style={styles.reflectionEyebrow}>TAKE A MOMENT TO REFLECT</Text>
+        <Text style={styles.reflectionTitle}>
+          Are you eating all your seeds?
+        </Text>
+        <Text style={styles.reflectionText}>
+          Think about the money that comes into your hands every month.
+        </Text>
+        <Text style={styles.reflectionQuestion}>
+          Are you preserving something for your future, or are you consuming everything and waiting for the next payday?
+        </Text>
+        <Text style={styles.reflectionText}>
+          There is no need to compare your situation with another person's. Start by honestly examining your own decisions.
+        </Text>
       </View>
     </>
   );
@@ -422,39 +928,129 @@ export default function TwoSalariesLearningScreen({ lesson, onBack }: Props) {
           <Ionicons name="calculator-outline" size={14} color={COLORS.lime} />
           <Text style={styles.eyebrowText}>STAGE 4 · APPLY</Text>
         </View>
-        <Text style={styles.heroTitle}>Plan a monthly salary</Text>
+        <Text style={styles.heroTitle}>Give every cedi a purpose</Text>
         <Text style={styles.heroDescription}>
-          Try a simple budget. Change the amounts and see how your choices affect what remains.
+          Build a monthly plan using your own income. Adjust the amounts, add categories and see how your decisions affect your money.
         </Text>
+        <View style={styles.simHeroMeta}>
+          <Ionicons name="options-outline" size={15} color={COLORS.lime} />
+          <Text style={styles.simHeroMetaText}>Interactive monthly budget planner</Text>
+        </View>
       </View>
 
       <View style={styles.simulationCard}>
-        <Text style={styles.inputLabel}>MONTHLY TAKE-HOME INCOME (GH₵)</Text>
-        <TextInput
-          value={salary}
-          onChangeText={setSalary}
-          keyboardType="numeric"
-          style={styles.moneyInput}
-          placeholder="Enter your income"
-          placeholderTextColor={COLORS.muted}
-        />
+        <View style={styles.simSectionHeading}>
+          <View style={styles.simSectionIcon}>
+            <Ionicons name="wallet-outline" size={19} color={COLORS.green} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.simSectionTitle}>Your monthly income</Text>
+            <Text style={styles.simSectionSubtitle}>Use your take-home income after deductions.</Text>
+          </View>
+        </View>
+
+        <View style={styles.incomeModeSwitch}>
+          <TouchableOpacity
+            onPress={() => { setSalaryMode('preset'); setSalaryOptionsVisible(true); }}
+            style={[styles.incomeModeButton, salaryMode === 'preset' && styles.incomeModeButtonActive]}
+          >
+            <Text style={[styles.incomeModeText, salaryMode === 'preset' && styles.incomeModeTextActive]}>Choose amount</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => { setSalaryMode('manual'); setSalaryOptionsVisible(false); }}
+            style={[styles.incomeModeButton, salaryMode === 'manual' && styles.incomeModeButtonActive]}
+          >
+            <Text style={[styles.incomeModeText, salaryMode === 'manual' && styles.incomeModeTextActive]}>Enter manually</Text>
+          </TouchableOpacity>
+        </View>
+
+        {salaryMode === 'preset' ? (
+          <>
+            <TouchableOpacity
+              style={styles.salaryDropdown}
+              onPress={() => setSalaryOptionsVisible(previous => !previous)}
+            >
+              <View style={styles.salaryDropdownLeft}>
+                <Text style={styles.salaryDropdownCurrency}>GH₵</Text>
+                <Text style={styles.salaryDropdownValue}>{money(salary).toLocaleString('en-GH')}</Text>
+              </View>
+              <Ionicons name={salaryOptionsVisible ? 'chevron-up' : 'chevron-down'} size={19} color={COLORS.green} />
+            </TouchableOpacity>
+            {salaryOptionsVisible && (
+              <View style={styles.salaryOptionsContainer}>
+                <Text style={styles.salaryOptionsHeading}>SELECT MONTHLY INCOME</Text>
+                <View style={styles.salaryOptionsGrid}>
+                  {['500', '800', '1000', '1500', '2000', '2500', '3000', '4000', '5000', '7500', '10000', '15000', '20000', '30000'].map(amount => (
+                    <TouchableOpacity
+                      key={amount}
+                      onPress={() => { setSalary(amount); setSalaryOptionsVisible(false); }}
+                      style={[styles.salaryOption, salary === amount && styles.salaryOptionActive]}
+                    >
+                      <Text style={[styles.salaryOptionText, salary === amount && styles.salaryOptionTextActive]}>
+                        {Number(amount).toLocaleString('en-GH')}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+                <Text style={styles.salaryOptionsHint}>Amounts are examples. Choose manual entry for any other income.</Text>
+              </View>
+            )}
+          </>
+        ) : (
+          <View style={styles.manualSalaryWrap}>
+            <Text style={styles.currencyPrefix}>GH₵</Text>
+            <TextInput
+              value={salary}
+              onChangeText={value => setSalary(value.replace(/[^0-9.]/g, ''))}
+              keyboardType="decimal-pad"
+              style={styles.manualSalaryInput}
+              placeholder="Enter your monthly income"
+              placeholderTextColor={COLORS.muted}
+            />
+          </View>
+        )}
+
         <View style={styles.simDivider} />
-        <Text style={styles.sectionTitle}>Plan where the money goes</Text>
-        {[
-          { label: 'Food', value: food, setter: setFood },
-          { label: 'Transport', value: transport, setter: setTransport },
-          { label: 'Bills', value: bills, setter: setBills },
-          { label: 'Savings', value: savings, setter: setSavings },
-        ].map(item => (
-          <View key={item.label} style={styles.budgetInputRow}>
-            <Text style={styles.budgetInputLabel}>{item.label}</Text>
-            <View style={styles.amountInputWrap}>
+
+        <View style={styles.categoryHeadingRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.simSectionTitle}>Plan where the money goes</Text>
+            <Text style={styles.simSectionSubtitle}>Add an amount for each expense and your savings.</Text>
+          </View>
+          <View style={styles.categoryCountBadge}>
+            <Text style={styles.categoryCountText}>{categories.length} items</Text>
+          </View>
+        </View>
+
+        {categories.map(item => (
+          <View key={item.id} style={styles.categoryBudgetCard}>
+            <View style={styles.categoryTopRow}>
+              <View style={styles.categoryIdentity}>
+                <View style={[styles.categoryIcon, item.kind === 'savings' && styles.savingsCategoryIcon]}>
+                  <Ionicons
+                    name={item.kind === 'savings' ? 'leaf-outline' : item.id === 'food' ? 'restaurant-outline' : item.id === 'transport' ? 'bus-outline' : item.id === 'bills' ? 'receipt-outline' : 'wallet-outline'}
+                    size={18}
+                    color={item.kind === 'savings' ? COLORS.green : COLORS.darkGreen}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.categoryName}>{item.label}</Text>
+                  <Text style={styles.categoryType}>{item.kind === 'savings' ? 'Future / savings' : 'Planned expense'}</Text>
+                </View>
+              </View>
+              {item.id !== 'savings' && (
+                <TouchableOpacity onPress={() => removeCategory(item.id)} style={styles.removeCategoryButton}>
+                  <Ionicons name="trash-outline" size={16} color={COLORS.danger} />
+                </TouchableOpacity>
+              )}
+            </View>
+            <View style={styles.categoryAmountInput}>
               <Text style={styles.currencyPrefix}>GH₵</Text>
               <TextInput
-                value={item.value}
-                onChangeText={item.setter}
-                keyboardType="numeric"
-                style={styles.amountInput}
+                value={item.amount}
+                onChangeText={value => updateCategoryAmount(item.id, value)}
+                keyboardType="decimal-pad"
+                style={styles.categoryAmountTextInput}
                 placeholder="0"
                 placeholderTextColor={COLORS.muted}
               />
@@ -462,28 +1058,134 @@ export default function TwoSalariesLearningScreen({ lesson, onBack }: Props) {
           </View>
         ))}
 
+        <TouchableOpacity
+          style={styles.addCategoryButton}
+          onPress={() => { setAddCategoryVisible(previous => !previous); setCategoryError(''); }}
+        >
+          <View style={styles.addCategoryIcon}>
+            <Ionicons name={addCategoryVisible ? 'close' : 'add'} size={20} color={COLORS.green} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.addCategoryButtonTitle}>{addCategoryVisible ? 'Close category form' : 'Add another category'}</Text>
+            <Text style={styles.addCategoryButtonSubtitle}>For example: rent, school fees or health.</Text>
+          </View>
+          <Ionicons name={addCategoryVisible ? 'chevron-up' : 'chevron-down'} size={17} color={COLORS.green} />
+        </TouchableOpacity>
+
+        {addCategoryVisible && (
+          <View style={styles.addCategoryPanel}>
+            <Text style={styles.addCategoryTitle}>New expense category</Text>
+            <Text style={styles.addCategoryDescription}>Give this expense a name. You can enter its amount after adding it.</Text>
+            <TextInput
+              value={newCategoryName}
+              onChangeText={value => { setNewCategoryName(value); setCategoryError(''); }}
+              style={styles.newCategoryInput}
+              placeholder="e.g. Rent"
+              placeholderTextColor={COLORS.muted}
+              maxLength={30}
+            />
+            {!!categoryError && <Text style={styles.categoryError}>{categoryError}</Text>}
+            <View style={styles.addCategoryActions}>
+              <TouchableOpacity
+                onPress={() => { setAddCategoryVisible(false); setNewCategoryName(''); setCategoryError(''); }}
+                style={styles.cancelCategoryButton}
+              >
+                <Text style={styles.cancelCategoryText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={addCategory} style={styles.confirmCategoryButton}>
+                <Text style={styles.confirmCategoryText}>Add category</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
         <View style={styles.simDivider} />
-        <View style={styles.summaryLine}>
-          <Text style={styles.summaryLabel}>Total planned</Text>
-          <Text style={styles.summaryValue}>GH₵{budget.total.toLocaleString('en-GH')}</Text>
+
+        <View style={styles.budgetSummaryHeader}>
+          <Text style={styles.simSectionTitle}>Your budget summary</Text>
+          <Text style={styles.simSectionSubtitle}>A live view of your monthly plan.</Text>
         </View>
+
         <View style={styles.summaryLine}>
-          <Text style={styles.summaryLabel}>Income</Text>
+          <Text style={styles.summaryLabel}>Monthly income</Text>
           <Text style={styles.summaryValue}>GH₵{budget.income.toLocaleString('en-GH')}</Text>
         </View>
+        <View style={styles.summaryLine}>
+          <Text style={styles.summaryLabel}>Planned expenses</Text>
+          <Text style={styles.summaryValue}>GH₵{budget.expenses.toLocaleString('en-GH')}</Text>
+        </View>
+        <View style={styles.summaryLine}>
+          <Text style={styles.summaryLabel}>Savings planned</Text>
+          <Text style={styles.summaryValue}>GH₵{budget.savings.toLocaleString('en-GH')}</Text>
+        </View>
+        <View style={styles.summaryLine}>
+          <Text style={styles.summaryLabel}>Total assigned</Text>
+          <Text style={styles.summaryValue}>GH₵{budget.total.toLocaleString('en-GH')}</Text>
+        </View>
+
         <View style={[styles.remainingBox, budget.remaining < 0 && styles.remainingBoxDanger]}>
-          <Text style={styles.remainingLabel}>{budget.remaining >= 0 ? 'MONEY LEFT' : 'OVER BUDGET'}</Text>
+          <Text style={styles.remainingLabel}>{budget.remaining >= 0 ? 'MONEY NOT YET ASSIGNED' : 'OVER BUDGET'}</Text>
           <Text style={[styles.remainingValue, budget.remaining < 0 && { color: COLORS.danger }]}>
             GH₵{Math.abs(budget.remaining).toLocaleString('en-GH')}
           </Text>
           <Text style={styles.remainingHint}>
             {budget.remaining > 0
-              ? 'You have money not yet assigned. Give it a purpose.'
+              ? 'You still have money without a purpose. Decide whether it should support a need, savings or another goal.'
               : budget.remaining === 0
-              ? 'Every cedi has been assigned. Check that your plan is realistic.'
-              : 'Your plan is higher than your income. Reduce or rearrange some amounts.'}
+                ? 'Every cedi has been assigned. Check that your plan is realistic and that your essential needs are covered.'
+                : 'Your plan is higher than your income. Review the amounts and reduce expenses or savings to fit your income.'}
           </Text>
         </View>
+
+        <View style={styles.allocationSection}>
+          <View style={styles.allocationHeading}>
+            <Text style={styles.allocationTitle}>Income allocation</Text>
+            <Text style={styles.allocationPercentage}>{budget.income > 0 ? `${Math.round((budget.total / budget.income) * 100)}% assigned` : 'Add income'}</Text>
+          </View>
+          <View style={styles.allocationTrack}>
+            <View style={[styles.allocationExpenseFill, { width: `${Math.min(100, budget.expensePercent)}%` }]} />
+            <View style={[styles.allocationSavingsFill, { width: `${Math.min(100, budget.savingsPercent)}%` }]} />
+          </View>
+          <View style={styles.allocationLegend}>
+            <View style={styles.allocationLegendItem}>
+              <View style={styles.expenseLegendDot} />
+              <Text style={styles.allocationLegendText}>Expenses</Text>
+            </View>
+            <View style={styles.allocationLegendItem}>
+              <View style={styles.savingsLegendDot} />
+              <Text style={styles.allocationLegendText}>Savings</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.savingsPercentageCard}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.savingsPercentageTitle}>Savings rate</Text>
+            <Text style={styles.savingsPercentageSubtitle}>The share of income you plan to save.</Text>
+          </View>
+          <Text style={styles.savingsPercentageValue}>{budget.savingsPercent}%</Text>
+        </View>
+
+        <View style={styles.simulationInsightCard}>
+          <Ionicons name="bulb-outline" size={20} color={COLORS.green} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.simulationInsightTitle}>
+              {budget.remaining < 0 ? 'Your budget needs attention' : budget.savings > 0 ? 'You have made room for your future' : 'Give your future a place in the plan'}
+            </Text>
+            <Text style={styles.simulationInsightText}>
+              {budget.remaining < 0
+                ? 'Your planned allocations exceed your income. Adjust the figures until the plan is affordable.'
+                : budget.savings > 0
+                  ? `You have planned GH₵${budget.savings.toLocaleString('en-GH')} for savings. Make sure this amount is realistic after essential responsibilities.`
+                  : 'Your current plan has no savings allocation. If possible, set aside an amount that you can maintain consistently.'}
+            </Text>
+          </View>
+        </View>
+
+        <TouchableOpacity onPress={resetBudget} style={styles.resetBudgetButton}>
+          <Ionicons name="refresh-outline" size={16} color={COLORS.green} />
+          <Text style={styles.resetBudgetText}>Reset budget to example</Text>
+        </TouchableOpacity>
       </View>
 
       <View style={styles.infoCard}>
@@ -491,13 +1193,12 @@ export default function TwoSalariesLearningScreen({ lesson, onBack }: Props) {
         <View style={{ flex: 1 }}>
           <Text style={styles.infoTitle}>There is no single perfect budget</Text>
           <Text style={styles.infoBody}>
-            Your needs and responsibilities may differ from another person's. The important thing is to make a realistic plan, cover essential commitments and include saving where possible.
+            Your needs and responsibilities may differ from another person's. The important thing is to make a realistic plan, cover essential commitments and include saving where possible. This is a practice simulator; your entries are not saved to your account.
           </Text>
         </View>
       </View>
     </>
   );
-
   const renderQuiz = () => (
     <>
       <View style={styles.hero}>
@@ -775,4 +1476,143 @@ const styles = StyleSheet.create({
   nextLessonTitle: { color: COLORS.ink, fontSize: 16, lineHeight: 22, fontWeight: '900', marginTop: 7 },
   nextLessonText: { color: COLORS.muted, fontSize: 11, lineHeight: 18, marginTop: 5, marginBottom: 10 },
   footer: { color: COLORS.muted, fontSize: 8, fontWeight: '800', letterSpacing: 0.7, textAlign: 'center', marginTop: 24, marginBottom: 8 },
+
+  // NEW STAGE 3 STYLES
+  seedMainCard: { backgroundColor: COLORS.darkGreen, borderRadius: 20, padding: 22, alignItems: 'center', marginBottom: 14 },
+  seedMainIcon: { width: 68, height: 68, borderRadius: 23, backgroundColor: COLORS.lime, alignItems: 'center', justifyContent: 'center', marginBottom: 13 },
+  seedMainEyebrow: { color: COLORS.lime, fontSize: 9, fontWeight: '900', letterSpacing: 1.3 },
+  seedMainTitle: { color: COLORS.white, fontSize: 27, fontWeight: '900', marginTop: 7, textAlign: 'center' },
+  seedMainText: { color: '#d0e1d5', fontSize: 12, lineHeight: 20, textAlign: 'center', marginTop: 9 },
+  storyExplanationCard: { backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.line, borderRadius: 18, padding: 16, marginBottom: 13 },
+  storySectionHeading: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 15 },
+  storySectionNumber: { width: 39, height: 39, borderRadius: 13, backgroundColor: COLORS.paleGreen, alignItems: 'center', justifyContent: 'center' },
+  storySectionNumberText: { color: COLORS.green, fontSize: 12, fontWeight: '900' },
+  storySectionEyebrow: { color: COLORS.green, fontSize: 8, fontWeight: '900', letterSpacing: 1 },
+  storySectionTitle: { color: COLORS.ink, fontSize: 16, lineHeight: 21, fontWeight: '900', marginTop: 3 },
+  storySpokenText: { color: '#40534b', fontSize: 12, lineHeight: 22, marginTop: 10 },
+  moneyCycle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', backgroundColor: '#f3f7e8', borderRadius: 14, padding: 14, marginTop: 15, marginBottom: 8 },
+  moneyCycleItem: { alignItems: 'center', flex: 1 },
+  moneyCycleTitle: { color: COLORS.darkGreen, fontSize: 10, fontWeight: '900', marginTop: 6 },
+  moneyCycleText: { color: COLORS.muted, fontSize: 9, textAlign: 'center', marginTop: 3 },
+  storyHighlight: { flexDirection: 'row', alignItems: 'flex-start', gap: 11, backgroundColor: '#edf5e8', borderLeftWidth: 3, borderLeftColor: COLORS.green, borderRadius: 11, padding: 13, marginTop: 16 },
+  storyHighlightTitle: { color: COLORS.green, fontSize: 8, fontWeight: '900', letterSpacing: 1 },
+  storyHighlightText: { color: COLORS.darkGreen, fontSize: 11, lineHeight: 18, fontWeight: '700', marginTop: 4 },
+  farmerIllustration: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', backgroundColor: '#f3f7e8', borderRadius: 14, padding: 15, marginBottom: 9 },
+  seedComparison: { flexDirection: 'row', backgroundColor: '#f7f8f2', borderRadius: 13, padding: 12, marginTop: 15 },
+  seedComparisonItem: { flex: 1, alignItems: 'center', padding: 7 },
+  seedComparisonDivider: { width: 1, backgroundColor: COLORS.line, marginVertical: 7 },
+  seedComparisonTitle: { color: COLORS.ink, fontSize: 9, fontWeight: '900', textAlign: 'center', marginTop: 8 },
+  seedComparisonText: { color: COLORS.muted, fontSize: 9, lineHeight: 15, textAlign: 'center', marginTop: 5 },
+  friendComparison: { flexDirection: 'row', gap: 9, marginTop: 15 },
+  friendCard: { flex: 1, borderWidth: 1, borderColor: COLORS.line, borderRadius: 13, padding: 10, backgroundColor: '#fbfcf9' },
+  friendIconKwame: { width: 48, height: 48, borderRadius: 16, backgroundColor: '#fff0ed', alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
+  friendIconEvans: { width: 48, height: 48, borderRadius: 16, backgroundColor: COLORS.paleGreen, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
+  friendName: { color: COLORS.ink, fontSize: 12, fontWeight: '900', textAlign: 'center', marginTop: 8 },
+  friendDescription: { color: COLORS.muted, fontSize: 9, textAlign: 'center', marginTop: 3, minHeight: 26 },
+  friendDivider: { height: 1, backgroundColor: COLORS.line, marginVertical: 9 },
+  friendPoint: { flexDirection: 'row', alignItems: 'flex-start', gap: 5, marginTop: 8 },
+  friendPointText: { flex: 1, color: COLORS.ink, fontSize: 9, lineHeight: 14 },
+  friendOutcome: { color: COLORS.darkGreen, fontSize: 9, lineHeight: 14, fontWeight: '800', marginTop: 12, paddingTop: 9, borderTopWidth: 1, borderTopColor: COLORS.line },
+  saveFirstVisual: { backgroundColor: '#f3f7e8', borderRadius: 14, padding: 13, alignItems: 'center', marginTop: 15 },
+  saveFirstStep: { flexDirection: 'row', alignItems: 'center', width: '100%', gap: 11, backgroundColor: COLORS.white, borderRadius: 11, padding: 11 },
+  saveFirstStepActive: { borderWidth: 1, borderColor: '#a8c98e', backgroundColor: '#fafff5' },
+  saveFirstIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: COLORS.paleGreen, alignItems: 'center', justifyContent: 'center' },
+  saveFirstTitle: { color: COLORS.darkGreen, fontSize: 11, fontWeight: '900' },
+  saveFirstText: { color: COLORS.muted, fontSize: 9, lineHeight: 14, marginTop: 3 },
+  incomeGrowthCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#f3f7e8', borderRadius: 13, padding: 10, marginTop: 15 },
+  incomeGrowthItem: { flex: 1, alignItems: 'center', paddingHorizontal: 2 },
+  incomeGrowthTitle: { color: COLORS.darkGreen, fontSize: 8, fontWeight: '900', marginTop: 6 },
+  incomeGrowthText: { color: COLORS.muted, fontSize: 8, lineHeight: 13, textAlign: 'center', marginTop: 4 },
+  harvestCard: { backgroundColor: COLORS.darkGreen, borderRadius: 15, padding: 19, alignItems: 'center', marginTop: 16 },
+  harvestTitle: { color: COLORS.lime, fontSize: 11, fontWeight: '900', letterSpacing: 1, marginTop: 9 },
+  harvestText: { color: COLORS.white, fontSize: 11, lineHeight: 18, textAlign: 'center', marginTop: 7 },
+  storyFinalTakeaway: { backgroundColor: '#f3f7e8', borderWidth: 1, borderColor: '#d7e8ce', borderRadius: 15, padding: 16, marginTop: 14 },
+  storyFinalEyebrow: { color: COLORS.green, fontSize: 8, fontWeight: '900', letterSpacing: 1 },
+  storyFinalTitle: { color: COLORS.darkGreen, fontSize: 25, fontWeight: '900', marginTop: 9 },
+  storyFinalText: { color: COLORS.darkGreen, fontSize: 11, lineHeight: 18, marginTop: 8 },
+  storyFinalDivider: { height: 1, backgroundColor: '#cbdcc1', marginVertical: 13 },
+  storyFinalClosing: { color: COLORS.darkGreen, fontSize: 13, lineHeight: 21, fontWeight: '900' },
+  reflectionCard: { backgroundColor: '#fff9e9', borderWidth: 1, borderColor: '#f0e3bd', borderRadius: 18, padding: 17, marginBottom: 14 },
+  reflectionIcon: { width: 47, height: 47, borderRadius: 15, backgroundColor: '#f7e8b9', alignItems: 'center', justifyContent: 'center' },
+  reflectionEyebrow: { color: '#87651d', fontSize: 8, fontWeight: '900', letterSpacing: 1, marginTop: 12 },
+  reflectionTitle: { color: COLORS.ink, fontSize: 19, fontWeight: '900', marginTop: 6 },
+  reflectionText: { color: '#66583b', fontSize: 11, lineHeight: 18, marginTop: 8 },
+  reflectionQuestion: { color: COLORS.darkGreen, fontSize: 12, lineHeight: 20, fontWeight: '800', marginTop: 12, backgroundColor: '#fffdf6', borderRadius: 10, padding: 12 },
+
+  // STAGE 4: INTERACTIVE BUDGET SIMULATOR
+  simHeroMeta: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 15 },
+  simHeroMetaText: { color: '#d0e1d5', fontSize: 10, fontWeight: '700' },
+  simSectionHeading: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 14 },
+  simSectionIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: COLORS.paleGreen, alignItems: 'center', justifyContent: 'center' },
+  simSectionTitle: { color: COLORS.ink, fontSize: 14, fontWeight: '900' },
+  simSectionSubtitle: { color: COLORS.muted, fontSize: 9, lineHeight: 14, marginTop: 3 },
+  incomeModeSwitch: { flexDirection: 'row', backgroundColor: COLORS.cream, borderRadius: 11, padding: 4, marginBottom: 12 },
+  incomeModeButton: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 8 },
+  incomeModeButtonActive: { backgroundColor: COLORS.darkGreen },
+  incomeModeText: { color: COLORS.muted, fontSize: 10, fontWeight: '800' },
+  incomeModeTextActive: { color: COLORS.white },
+  salaryDropdown: { minHeight: 52, borderWidth: 1, borderColor: COLORS.line, backgroundColor: COLORS.cream, borderRadius: 12, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  salaryDropdownLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  salaryDropdownCurrency: { color: COLORS.muted, fontSize: 12, fontWeight: '800' },
+  salaryDropdownValue: { color: COLORS.ink, fontSize: 20, fontWeight: '900' },
+  salaryOptionsContainer: { backgroundColor: '#f8faf5', borderWidth: 1, borderColor: COLORS.line, borderRadius: 12, padding: 12, marginTop: 8 },
+  salaryOptionsHeading: { color: COLORS.green, fontSize: 8, fontWeight: '900', letterSpacing: 0.8, marginBottom: 10 },
+  salaryOptionsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  salaryOption: { minWidth: '22%', flexGrow: 1, alignItems: 'center', borderWidth: 1, borderColor: COLORS.line, backgroundColor: COLORS.white, borderRadius: 8, paddingVertical: 9, paddingHorizontal: 5 },
+  salaryOptionActive: { backgroundColor: COLORS.darkGreen, borderColor: COLORS.darkGreen },
+  salaryOptionText: { color: COLORS.ink, fontSize: 10, fontWeight: '800' },
+  salaryOptionTextActive: { color: COLORS.white },
+  salaryOptionsHint: { color: COLORS.muted, fontSize: 9, lineHeight: 14, marginTop: 10 },
+  manualSalaryWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.cream, borderWidth: 1, borderColor: COLORS.line, borderRadius: 12, paddingHorizontal: 13 },
+  manualSalaryInput: { flex: 1, color: COLORS.ink, fontSize: 17, fontWeight: '800', paddingVertical: 13, paddingLeft: 8 },
+  categoryHeadingRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  categoryCountBadge: { backgroundColor: COLORS.paleGreen, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 6 },
+  categoryCountText: { color: COLORS.green, fontSize: 9, fontWeight: '800' },
+  categoryBudgetCard: { borderWidth: 1, borderColor: COLORS.line, borderRadius: 13, padding: 12, marginTop: 9, backgroundColor: '#fcfdfb' },
+  categoryTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  categoryIdentity: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
+  categoryIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#edf2e9', alignItems: 'center', justifyContent: 'center' },
+  savingsCategoryIcon: { backgroundColor: '#e4f2df' },
+  categoryName: { color: COLORS.ink, fontSize: 11, fontWeight: '900' },
+  categoryType: { color: COLORS.muted, fontSize: 8, marginTop: 3 },
+  removeCategoryButton: { width: 32, height: 32, borderRadius: 9, backgroundColor: '#fff0ed', alignItems: 'center', justifyContent: 'center' },
+  categoryAmountInput: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.cream, borderWidth: 1, borderColor: COLORS.line, borderRadius: 9, marginTop: 10, paddingHorizontal: 10 },
+  categoryAmountTextInput: { flex: 1, color: COLORS.ink, fontSize: 13, fontWeight: '800', textAlign: 'right', paddingVertical: 9, paddingLeft: 8 },
+  addCategoryButton: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: '#a9c9a2', borderRadius: 12, padding: 11, marginTop: 12 },
+  addCategoryIcon: { width: 35, height: 35, borderRadius: 11, backgroundColor: COLORS.paleGreen, alignItems: 'center', justifyContent: 'center' },
+  addCategoryButtonTitle: { color: COLORS.darkGreen, fontSize: 10, fontWeight: '900' },
+  addCategoryButtonSubtitle: { color: COLORS.muted, fontSize: 8, marginTop: 3 },
+  addCategoryPanel: { backgroundColor: '#f5f8f0', borderRadius: 12, padding: 13, marginTop: 9 },
+  addCategoryTitle: { color: COLORS.darkGreen, fontSize: 12, fontWeight: '900' },
+  addCategoryDescription: { color: COLORS.muted, fontSize: 9, lineHeight: 14, marginTop: 4 },
+  newCategoryInput: { backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.line, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 10, color: COLORS.ink, fontSize: 11, marginTop: 10 },
+  categoryError: { color: COLORS.danger, fontSize: 9, marginTop: 6 },
+  addCategoryActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 11 },
+  cancelCategoryButton: { borderWidth: 1, borderColor: COLORS.line, borderRadius: 9, paddingHorizontal: 13, paddingVertical: 9 },
+  cancelCategoryText: { color: COLORS.muted, fontSize: 9, fontWeight: '800' },
+  confirmCategoryButton: { backgroundColor: COLORS.darkGreen, borderRadius: 9, paddingHorizontal: 13, paddingVertical: 9 },
+  confirmCategoryText: { color: COLORS.white, fontSize: 9, fontWeight: '800' },
+  budgetSummaryHeader: { marginBottom: 8 },
+  allocationSection: { marginTop: 18 },
+  allocationHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  allocationTitle: { color: COLORS.ink, fontSize: 11, fontWeight: '900' },
+  allocationPercentage: { color: COLORS.green, fontSize: 9, fontWeight: '800' },
+  allocationTrack: { height: 11, flexDirection: 'row', backgroundColor: '#edf0e9', borderRadius: 10, overflow: 'hidden', marginTop: 9 },
+  allocationExpenseFill: { height: 11, backgroundColor: '#8eaa87' },
+  allocationSavingsFill: { height: 11, backgroundColor: COLORS.green },
+  allocationLegend: { flexDirection: 'row', gap: 17, marginTop: 9 },
+  allocationLegendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  expenseLegendDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#8eaa87' },
+  savingsLegendDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.green },
+  allocationLegendText: { color: COLORS.muted, fontSize: 9 },
+  savingsPercentageCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#f0f6e9', borderRadius: 12, padding: 12, marginTop: 15 },
+  savingsPercentageTitle: { color: COLORS.darkGreen, fontSize: 11, fontWeight: '900' },
+  savingsPercentageSubtitle: { color: COLORS.muted, fontSize: 8, marginTop: 3 },
+  savingsPercentageValue: { color: COLORS.green, fontSize: 23, fontWeight: '900' },
+  simulationInsightCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: '#fff9e9', borderWidth: 1, borderColor: '#f0e3bd', borderRadius: 12, padding: 12, marginTop: 13 },
+  simulationInsightTitle: { color: COLORS.darkGreen, fontSize: 10, fontWeight: '900' },
+  simulationInsightText: { color: '#66583b', fontSize: 9, lineHeight: 15, marginTop: 4 },
+  resetBudgetButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 12, marginTop: 8 },
+  resetBudgetText: { color: COLORS.green, fontSize: 10, fontWeight: '800' },
+
 });

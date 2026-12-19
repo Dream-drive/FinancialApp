@@ -14,6 +14,7 @@ import LearningCentreScreen from './LearningCentreScreen';
 
 type DashboardScreenProps = {
   userName?: string;
+  userId?: number;
   onLogout?: () => void;
 };
 
